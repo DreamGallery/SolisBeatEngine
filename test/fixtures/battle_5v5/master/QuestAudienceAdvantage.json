@@ -1,0 +1,17 @@
+[
+  {
+    "id": "syn-aud-1",
+    "audienceAmount": 0,
+    "advantagePermil": 1000
+  },
+  {
+    "id": "syn-aud-1",
+    "audienceAmount": 100,
+    "advantagePermil": 1020
+  },
+  {
+    "id": "syn-aud-1",
+    "audienceAmount": 200,
+    "advantagePermil": 1050
+  }
+]

@@ -1,0 +1,42 @@
+# Local scratch, credentials, and build artifacts
+.agent-local/
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.py[cod]
+bin/
+
+# User-supplied account snapshots, raw captures, MasterDB directories, and local run files
+User.Get.json
+account.json
+solo.json
+battle.json
+master/
+decoded/
+captures/
+raw/
+*LiveResult*.json
+*.pb
+*-result.json
+*-mc.json
+*.out.json
+
+# Allow the bundled synthetic 5v5 fixture and its 13 synthetic MasterDB tables
+!/test/fixtures/battle_5v5/battle.json
+!/test/fixtures/battle_5v5/master/
+/test/fixtures/battle_5v5/master/**
+!/test/fixtures/battle_5v5/master/Card.json
+!/test/fixtures/battle_5v5/master/CharacterGroup.json
+!/test/fixtures/battle_5v5/master/ComboAdvantage.json
+!/test/fixtures/battle_5v5/master/Music.json
+!/test/fixtures/battle_5v5/master/MusicChartPattern.json
+!/test/fixtures/battle_5v5/master/Quest.json
+!/test/fixtures/battle_5v5/master/QuestAudienceAdvantage.json
+!/test/fixtures/battle_5v5/master/QuestPressure.json
+!/test/fixtures/battle_5v5/master/Setting.json
+!/test/fixtures/battle_5v5/master/Skill.json
+!/test/fixtures/battle_5v5/master/SkillEfficacy.json
+!/test/fixtures/battle_5v5/master/SkillTarget.json
+!/test/fixtures/battle_5v5/master/SkillTrigger.json

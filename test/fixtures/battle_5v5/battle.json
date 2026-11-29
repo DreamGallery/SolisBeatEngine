@@ -1,0 +1,355 @@
+{
+  "quest_id": "syn-battle-q1",
+  "total_audience_amount": 1000,
+  "rng_seed": 7,
+  "cards": [
+    {
+      "card_index": 1,
+      "card_id": "syn-card-dance",
+      "character_id": "syn-ch-1",
+      "role_type": 1,
+      "dance": 11000,
+      "vocal": 10000,
+      "visual": 10000,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 2,
+      "card_id": "syn-card-vocal",
+      "character_id": "syn-ch-2",
+      "role_type": 1,
+      "dance": 10000,
+      "vocal": 11000,
+      "visual": 10000,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-p",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 3,
+            "coolTime": 0,
+            "remainCount": 1
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 3,
+      "card_id": "syn-card-visual",
+      "character_id": "syn-ch-3",
+      "role_type": 1,
+      "dance": 10000,
+      "vocal": 10000,
+      "visual": 11000,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 4,
+      "card_id": "syn-card-vocal",
+      "character_id": "syn-ch-4",
+      "role_type": 1,
+      "dance": 10000,
+      "vocal": 11000,
+      "visual": 10000,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 5,
+      "card_id": "syn-card-dance",
+      "character_id": "syn-ch-5",
+      "role_type": 1,
+      "dance": 11000,
+      "vocal": 10000,
+      "visual": 10000,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 6,
+      "card_id": "syn-card-dance",
+      "character_id": "syn-ch-1",
+      "role_type": 1,
+      "dance": 10500,
+      "vocal": 9500,
+      "visual": 9500,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 7,
+      "card_id": "syn-card-vocal",
+      "character_id": "syn-ch-2",
+      "role_type": 1,
+      "dance": 9500,
+      "vocal": 10500,
+      "visual": 9500,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-p",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 3,
+            "coolTime": 0,
+            "remainCount": 1
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 8,
+      "card_id": "syn-card-visual",
+      "character_id": "syn-ch-3",
+      "role_type": 1,
+      "dance": 9500,
+      "vocal": 9500,
+      "visual": 10500,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 9,
+      "card_id": "syn-card-vocal",
+      "character_id": "syn-ch-4",
+      "role_type": 1,
+      "dance": 9500,
+      "vocal": 10500,
+      "visual": 9500,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "card_index": 10,
+      "card_id": "syn-card-dance",
+      "character_id": "syn-ch-5",
+      "role_type": 1,
+      "dance": 10500,
+      "vocal": 9500,
+      "visual": 9500,
+      "stamina": 8000,
+      "max_stamina": 8000,
+      "mental": 1200,
+      "technique": 1000,
+      "skills": [
+        {
+          "skill_id": "syn-sk-sp",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 1,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        },
+        {
+          "skill_id": "syn-sk-a",
+          "skill_level": 1,
+          "status": {
+            "skillIndex": 2,
+            "coolTime": 0,
+            "remainCount": 0
+          }
+        }
+      ]
+    }
+  ]
+}

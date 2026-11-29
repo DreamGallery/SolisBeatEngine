@@ -1,0 +1,236 @@
+{
+  "format": "solis-parameter-rule-vectors",
+  "format_version": 1,
+  "origin": "synthetic",
+  "scope": "P001/P002 arithmetic only; not an official Live oracle",
+  "integer_encoding": "All integer arguments and results are decimal strings to preserve int64 precision across languages.",
+  "argument_order": {
+    "P001": [
+      "value",
+      "ratio_permille",
+      "rarity_bonus_permille"
+    ],
+    "P002": [
+      "base",
+      "bonus_permille",
+      "bonus_flat",
+      "cap"
+    ]
+  },
+  "cases": [
+    {
+      "id": "p001_two_separate_floors",
+      "rule": "P001",
+      "args": [
+        "5",
+        "300",
+        "1800"
+      ],
+      "expected": "1",
+      "note": "Floor 1.5 before multiplying by 1.8."
+    },
+    {
+      "id": "p001_binary64_second_stage",
+      "rule": "P001",
+      "args": [
+        "200",
+        "1000",
+        "1150"
+      ],
+      "expected": "229",
+      "note": "Binary64 1.15 times 200 lies below 230."
+    },
+    {
+      "id": "p001_int64_to_binary64_boundary",
+      "rule": "P001",
+      "args": [
+        "9007199254740999",
+        "1",
+        "1000"
+      ],
+      "expected": "9007199254741",
+      "note": "Integer product rounds upward when converted to binary64 before division."
+    },
+    {
+      "id": "p001_zero_value",
+      "rule": "P001",
+      "args": [
+        "0",
+        "1000",
+        "1000"
+      ],
+      "expected": "0",
+      "note": "Zero is explicit input."
+    },
+    {
+      "id": "p001_zero_ratio",
+      "rule": "P001",
+      "args": [
+        "100",
+        "0",
+        "1000"
+      ],
+      "expected": "0",
+      "note": "Zero must not become a default coefficient."
+    },
+    {
+      "id": "p001_zero_rarity",
+      "rule": "P001",
+      "args": [
+        "100",
+        "1000",
+        "0"
+      ],
+      "expected": "0",
+      "note": "Zero must not become a default coefficient."
+    },
+    {
+      "id": "p001_exact_integer_stages",
+      "rule": "P001",
+      "args": [
+        "1000",
+        "1100",
+        "1250"
+      ],
+      "expected": "1375",
+      "note": "Both floors retain integer results."
+    },
+    {
+      "id": "p002_fractional_floor_before_flat",
+      "rule": "P002",
+      "args": [
+        "499",
+        "2",
+        "11",
+        "1000000"
+      ],
+      "expected": "510",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_fraction_below_two",
+      "rule": "P002",
+      "args": [
+        "1",
+        "999",
+        "0",
+        "1000000"
+      ],
+      "expected": "1",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_percentage_cap",
+      "rule": "P002",
+      "args": [
+        "1001",
+        "1000001",
+        "29",
+        "1000000"
+      ],
+      "expected": "1002030",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_above_binary64_exact_integer",
+      "rule": "P002",
+      "args": [
+        "9007199254740993",
+        "17",
+        "31",
+        "1000000"
+      ],
+      "expected": "9160321642071620",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_large_decimal",
+      "rule": "P002",
+      "args": [
+        "9223372036854775",
+        "1",
+        "7",
+        "1000000"
+      ],
+      "expected": "9232595408891636",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_flat_is_not_capped",
+      "rule": "P002",
+      "args": [
+        "1000",
+        "2000",
+        "123456",
+        "100"
+      ],
+      "expected": "124556",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p002_zero_cap",
+      "rule": "P002",
+      "args": [
+        "1000",
+        "2000",
+        "123456",
+        "0"
+      ],
+      "expected": "124456",
+      "note": "Oracle independently calculated with decimal.Decimal at precision 60; no engine output used."
+    },
+    {
+      "id": "p001_int64_product_overflow",
+      "rule": "P001",
+      "args": [
+        "4611686018427387904",
+        "4",
+        "1000"
+      ],
+      "expected_error": "unsupported"
+    },
+    {
+      "id": "p001_negative_parameter",
+      "rule": "P001",
+      "args": [
+        "-1",
+        "1000",
+        "1000"
+      ],
+      "expected_error": "invalid"
+    },
+    {
+      "id": "p002_final_int64_overflow",
+      "rule": "P002",
+      "args": [
+        "9223372036854775807",
+        "0",
+        "1",
+        "1000000"
+      ],
+      "expected_error": "unsupported"
+    },
+    {
+      "id": "p002_decimal_coefficient_overflow",
+      "rule": "P002",
+      "args": [
+        "9223372036854775807",
+        "9223372036854775807",
+        "0",
+        "9223372036854775807"
+      ],
+      "expected_error": "unsupported"
+    },
+    {
+      "id": "p002_negative_percentage",
+      "rule": "P002",
+      "args": [
+        "1000",
+        "-1",
+        "0",
+        "1000000"
+      ],
+      "expected_error": "invalid"
+    }
+  ]
+}

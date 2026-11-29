@@ -1,0 +1,65 @@
+[
+  {
+    "id": "syn-sk-sp",
+    "categoryType": 1,
+    "levels": [
+      {
+        "level": 1,
+        "coolTime": 0,
+        "stamina": 400,
+        "staminaPermil": 0,
+        "probabilityPermil": 1000,
+        "limitCount": 0,
+        "triggerId": "",
+        "skillDetails": [
+          {
+            "efficacyId": "ef-score_get-4500",
+            "triggerId": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "syn-sk-a",
+    "categoryType": 2,
+    "levels": [
+      {
+        "level": 1,
+        "coolTime": 5,
+        "stamina": 200,
+        "staminaPermil": 0,
+        "probabilityPermil": 1000,
+        "limitCount": 0,
+        "triggerId": "",
+        "skillDetails": [
+          {
+            "efficacyId": "ef-score_get-2500",
+            "triggerId": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "syn-sk-p",
+    "categoryType": 3,
+    "levels": [
+      {
+        "level": 1,
+        "coolTime": 20,
+        "stamina": 100,
+        "staminaPermil": 0,
+        "probabilityPermil": 1000,
+        "limitCount": 1,
+        "triggerId": "tg-before_active",
+        "skillDetails": [
+          {
+            "efficacyId": "ef-vocal_up-3-target-all-10",
+            "triggerId": ""
+          }
+        ]
+      }
+    ]
+  }
+]

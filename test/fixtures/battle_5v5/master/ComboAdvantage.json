@@ -1,0 +1,17 @@
+[
+  {
+    "id": "syn-combo-1",
+    "comboCount": 0,
+    "advantagePermil": 1000
+  },
+  {
+    "id": "syn-combo-1",
+    "comboCount": 5,
+    "advantagePermil": 1050
+  },
+  {
+    "id": "syn-combo-1",
+    "comboCount": 10,
+    "advantagePermil": 1100
+  }
+]

@@ -1,0 +1,215 @@
+{
+  "origin": "synthetic",
+  "description": "Candidate arithmetic and separately labelled client-only substitution. Does not define server audience allocation.",
+  "scalar_cases": [
+    {
+      "id": "truncate_each_group",
+      "inputs": {
+        "light_fans": 19,
+        "middle_fans": 4,
+        "heavy_fans": 1,
+        "light_weight_permille": 50,
+        "middle_weight_permille": 200,
+        "heavy_weight_permille": 500,
+        "minimum": 0
+      },
+      "expected": 0
+    },
+    {
+      "id": "master_minimum",
+      "inputs": {
+        "light_fans": 0,
+        "middle_fans": 0,
+        "heavy_fans": 0,
+        "light_weight_permille": 50,
+        "middle_weight_permille": 200,
+        "heavy_weight_permille": 500,
+        "minimum": 17
+      },
+      "expected": 17
+    },
+    {
+      "id": "large_integer_product",
+      "inputs": {
+        "light_fans": "9007199254740999",
+        "middle_fans": 0,
+        "heavy_fans": 0,
+        "light_weight_permille": 1,
+        "middle_weight_permille": 0,
+        "heavy_weight_permille": 0,
+        "minimum": 0
+      },
+      "expected_error": "unsupported_int32_result"
+    }
+  ],
+  "builder_case": {
+    "inputs": {
+      "account_snapshot": {
+        "cards": [
+          {
+            "cardId": "c1"
+          },
+          {
+            "cardId": "c2"
+          },
+          {
+            "cardId": "c3"
+          },
+          {
+            "cardId": "c4"
+          },
+          {
+            "cardId": "c5"
+          }
+        ],
+        "deckPositions": [
+          {
+            "number": 1,
+            "position": 1,
+            "cardId": "c1"
+          },
+          {
+            "number": 1,
+            "position": 2,
+            "cardId": "c2"
+          },
+          {
+            "number": 1,
+            "position": 3,
+            "cardId": "c3"
+          },
+          {
+            "number": 1,
+            "position": 4,
+            "cardId": "c4"
+          },
+          {
+            "number": 1,
+            "position": 5,
+            "cardId": "c5"
+          }
+        ],
+        "characters": [
+          {
+            "characterId": "ch1",
+            "lightFanAmount": 1,
+            "middleFanAmount": 0,
+            "heavyFanAmount": 0,
+            "audienceCandidateAmount": 1
+          },
+          {
+            "characterId": "ch2",
+            "lightFanAmount": 3,
+            "middleFanAmount": 0,
+            "heavyFanAmount": 0,
+            "audienceCandidateAmount": 1
+          },
+          {
+            "characterId": "ch3",
+            "lightFanAmount": 3,
+            "middleFanAmount": 0,
+            "heavyFanAmount": 0,
+            "audienceCandidateAmount": 1
+          },
+          {
+            "characterId": "ch4",
+            "lightFanAmount": 9,
+            "middleFanAmount": 0,
+            "heavyFanAmount": 0,
+            "audienceCandidateAmount": 4
+          },
+          {
+            "characterId": "ch5",
+            "lightFanAmount": 0,
+            "middleFanAmount": 0,
+            "heavyFanAmount": 0,
+            "audienceCandidateAmount": 1
+          }
+        ],
+        "staffs": [],
+        "photos": []
+      },
+      "master_tables": {
+        "Setting": [
+          {
+            "liveLightFanAmountWeightPermil": 500,
+            "liveMiddleFanAmountWeightPermil": 0,
+            "liveHeavyFanAmountWeightPermil": 0,
+            "liveMinimumGuaranteedAudienceAmount": 1
+          }
+        ],
+        "Card": [
+          {
+            "id": "c1",
+            "characterId": "ch1"
+          },
+          {
+            "id": "c2",
+            "characterId": "ch2"
+          },
+          {
+            "id": "c3",
+            "characterId": "ch3"
+          },
+          {
+            "id": "c4",
+            "characterId": "ch4"
+          },
+          {
+            "id": "c5",
+            "characterId": "ch5"
+          }
+        ],
+        "Character": [
+          {
+            "id": "ch1",
+            "type": 1
+          },
+          {
+            "id": "ch2",
+            "type": 1
+          },
+          {
+            "id": "ch3",
+            "type": 1
+          },
+          {
+            "id": "ch4",
+            "type": 1
+          },
+          {
+            "id": "ch5",
+            "type": 4
+          }
+        ]
+      },
+      "deck_number": 1
+    },
+    "expected": {
+      "raw_candidates": [
+        1,
+        1,
+        1,
+        4,
+        1
+      ],
+      "client_modified_candidates": [
+        1,
+        1,
+        1,
+        4,
+        2
+      ],
+      "normal_character_average_candidate": 2,
+      "uses_normal_character_average": [
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "server_allocation_supported": false
+    },
+    "manual_ledger": "Normal light fan mean=floor((1+3+3+9)/4)=4; candidate=floor(4*500/1000)=2, which differs from taking the mean of individually truncated candidate values."
+  }
+}

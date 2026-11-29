@@ -1,0 +1,49 @@
+{
+  "schema_version": "music_beat_rate_supplement_v1",
+  "default_formula": "(16000 + t1_of_001 + 1) // (2 * (t1_of_001 + 1))",
+  "legacy_override_count": 13,
+  "legacy_overrides": {
+    "music-hsm-001": {
+      "beat_rate_permille": 57
+    },
+    "music-hsm-007": {
+      "beat_rate_permille": 50
+    },
+    "music-liz-008": {
+      "beat_rate_permille": 53
+    },
+    "music-liz-009": {
+      "beat_rate_permille": 53
+    },
+    "music-mna-003": {
+      "beat_rate_permille": 33
+    },
+    "music-moon-005": {
+      "beat_rate_permille": 61
+    },
+    "music-moon-007": {
+      "beat_rate_permille": 53
+    },
+    "music-sun-004": {
+      "beat_rate_permille": 58
+    },
+    "music-thrx-001": {
+      "beat_rate_permille": 58
+    },
+    "music-thrx-002": {
+      "beat_rate_permille": 53
+    },
+    "music-tri-003": {
+      "beat_rate_permille": 66
+    },
+    "music-tri-005": {
+      "beat_rate_permille": 53
+    },
+    "music-unit-004": {
+      "beat_rate_permille": 53
+    }
+  },
+  "unverified_legacy_musics": {
+    "music-hsm-007-gwhs-01": "unverified legacy music beat coefficient; automatic derivation fails closed unless an explicit positive beat_rate_permille is supplied"
+  }
+}

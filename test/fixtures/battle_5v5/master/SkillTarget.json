@@ -1,0 +1,17 @@
+[
+  {
+    "id": "target-self",
+    "type": 1,
+    "isOpponent": false
+  },
+  {
+    "id": "target-all",
+    "type": 2,
+    "isOpponent": false
+  },
+  {
+    "id": "target-opponent_center",
+    "type": 1,
+    "isOpponent": true
+  }
+]

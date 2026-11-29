@@ -1,0 +1,26 @@
+[
+  {
+    "id": "syn-battle-q1",
+    "musicId": "syn-music-1",
+    "musicChartPatternId": "syn-music-1-001",
+    "position1AttributeType": 1,
+    "position2AttributeType": 2,
+    "position3AttributeType": 3,
+    "position4AttributeType": 2,
+    "position5AttributeType": 1,
+    "beatDanceWeightPermil": 1000,
+    "beatVocalWeightPermil": 1000,
+    "beatVisualWeightPermil": 1000,
+    "activeSkillWeightPermil": 1000,
+    "specialSkillWeightPermil": 1000,
+    "skillStaminaWeightPermil": 1000,
+    "staminaRecoveryWeightPermil": 1000,
+    "maxCapacity": 1000,
+    "clearScore": 1,
+    "mentalThreshold": 1000,
+    "questPressureId": "syn-qp-1",
+    "questAudienceAdvantageId": "syn-aud-1",
+    "questCharacterAdvantageId": "",
+    "liveBonusGroupId": ""
+  }
+]

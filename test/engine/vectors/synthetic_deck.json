@@ -1,0 +1,675 @@
+{
+  "origin": "synthetic",
+  "description": "Cross-language pre-Live attribute input; no official account data or output-derived values.",
+  "evidence_rules": [
+    "P001",
+    "P002"
+  ],
+  "inputs": {
+    "account_snapshot": {
+      "cards": [
+        {
+          "cardId": "c1",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c2",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c3",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c4",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c5",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c6",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "yell",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        },
+        {
+          "cardId": "c7",
+          "level": 2,
+          "baseLevel": 1,
+          "rarity": 1,
+          "liveAbilityId": "score-yell",
+          "liveAbilityLevel": 1,
+          "dance": "333",
+          "vocal": "667",
+          "visual": "1001",
+          "stamina": "2001",
+          "mental": "7",
+          "technique": "11",
+          "photoEquipableCount": 1,
+          "baseDance": "33",
+          "baseVocal": "67",
+          "baseVisual": "101",
+          "baseStamina": "201"
+        }
+      ],
+      "characters": [
+        {
+          "characterId": "ch1",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch2",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch3",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch4",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch5",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch6",
+          "companyBonusParameterInfos": [
+            {
+              "bonusParameterType": 1,
+              "bonusParameterUpPermil": "200"
+            }
+          ]
+        },
+        {
+          "characterId": "ch7",
+          "companyBonusParameterInfos": []
+        }
+      ],
+      "staffs": [
+        {
+          "parameterType": 1,
+          "level": 3,
+          "levelLimitBreakRank": 0
+        }
+      ],
+      "photos": [
+        {
+          "photoId": "synthetic-photo",
+          "abilities": [
+            {
+              "photoAbilityId": "photo-flat",
+              "effectValue": "41",
+              "isAvailable": true
+            },
+            {
+              "photoAbilityId": "photo-multiply",
+              "effectValue": "400",
+              "isAvailable": true
+            },
+            {
+              "photoAbilityId": "photo-score",
+              "effectValue": "25",
+              "isAvailable": true
+            },
+            {
+              "photoAbilityId": "unknown-inactive-ability",
+              "effectValue": "99999",
+              "isAvailable": false
+            }
+          ]
+        }
+      ],
+      "deckPositions": [
+        {
+          "number": 42,
+          "position": 1,
+          "cardId": "c1",
+          "part1AccessoryId": "acc",
+          "part2AccessoryId": "",
+          "photoIds": [
+            "synthetic-photo",
+            "inactive-slot-not-equipped"
+          ]
+        },
+        {
+          "number": 42,
+          "position": 2,
+          "cardId": "c2",
+          "part1AccessoryId": "",
+          "part2AccessoryId": "",
+          "photoIds": []
+        },
+        {
+          "number": 42,
+          "position": 3,
+          "cardId": "c3",
+          "part1AccessoryId": "",
+          "part2AccessoryId": "",
+          "photoIds": []
+        },
+        {
+          "number": 42,
+          "position": 4,
+          "cardId": "c4",
+          "part1AccessoryId": "",
+          "part2AccessoryId": "",
+          "photoIds": []
+        },
+        {
+          "number": 42,
+          "position": 5,
+          "cardId": "c5",
+          "part1AccessoryId": "",
+          "part2AccessoryId": "",
+          "photoIds": []
+        }
+      ]
+    },
+    "master_tables": {
+      "Setting": [
+        {
+          "cardDefaultMental": 7,
+          "cardDefaultTechnique": 11,
+          "liveMaxParameterBonusPermil": 1000000
+        }
+      ],
+      "Card": [
+        {
+          "id": "c1",
+          "characterId": "ch1",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c2",
+          "characterId": "ch2",
+          "type": 2,
+          "cardParameterId": "p",
+          "liveAbilityId": "",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c3",
+          "characterId": "ch3",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c4",
+          "characterId": "ch4",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c5",
+          "characterId": "ch5",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c6",
+          "characterId": "ch6",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "yell",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        },
+        {
+          "id": "c7",
+          "characterId": "ch7",
+          "type": 1,
+          "cardParameterId": "p",
+          "liveAbilityId": "score-yell",
+          "danceRatioPermil": 333,
+          "vocalRatioPermil": 667,
+          "visualRatioPermil": 1000,
+          "staminaRatioPermil": 1000
+        }
+      ],
+      "CardRarity": [
+        {
+          "rarity": 1,
+          "parameterBonusPermil": 1000
+        }
+      ],
+      "CardParameter": [
+        {
+          "id": "p",
+          "level": 1,
+          "value": "101",
+          "staminaValue": "201"
+        },
+        {
+          "id": "p",
+          "level": 2,
+          "value": "1001",
+          "staminaValue": "2001"
+        }
+      ],
+      "LiveAbility": [
+        {
+          "id": "yell",
+          "levels": [
+            {
+              "level": 1,
+              "type": 2,
+              "value": 100,
+              "requiredCardLevel": 100,
+              "skillId": "",
+              "moodType": 0
+            }
+          ]
+        },
+        {
+          "id": "score-yell",
+          "levels": [
+            {
+              "level": 1,
+              "type": 18,
+              "value": 100,
+              "requiredCardLevel": 0,
+              "skillId": "",
+              "moodType": 0
+            }
+          ]
+        }
+      ],
+      "StaffLevel": [
+        {
+          "parameterType": 1,
+          "level": 3,
+          "advantage": 23
+        }
+      ],
+      "Accessory": [
+        {
+          "id": "acc",
+          "characterId": "",
+          "characterGroupId": "",
+          "param1Type": 1,
+          "param1Value": 31,
+          "param1Permil": 300,
+          "param2Type": 0,
+          "param2Value": 0,
+          "param2Permil": 0
+        }
+      ],
+      "PhotoAbility": [
+        {
+          "id": "photo-flat",
+          "abilityType": 1,
+          "abilityTargetId": "",
+          "conditionCardType": 1,
+          "conditionLiveType": 0,
+          "skillId": "",
+          "moodType": 0,
+          "statusEffectType": 0
+        },
+        {
+          "id": "photo-multiply",
+          "abilityType": 2,
+          "abilityTargetId": "",
+          "conditionCardType": 0,
+          "conditionLiveType": 1,
+          "skillId": "",
+          "moodType": 0,
+          "statusEffectType": 0
+        },
+        {
+          "id": "photo-score",
+          "abilityType": 18,
+          "abilityTargetId": "neighbor",
+          "conditionCardType": 1,
+          "conditionLiveType": 1,
+          "skillId": "",
+          "moodType": 0,
+          "statusEffectType": 0
+        }
+      ],
+      "PhotoAbilityTarget": [
+        {
+          "id": "neighbor",
+          "type": 4,
+          "targetId": ""
+        }
+      ],
+      "Character": [
+        {
+          "id": "ch1",
+          "type": 1
+        },
+        {
+          "id": "ch2",
+          "type": 1
+        },
+        {
+          "id": "ch3",
+          "type": 1
+        },
+        {
+          "id": "ch4",
+          "type": 1
+        },
+        {
+          "id": "ch5",
+          "type": 1
+        },
+        {
+          "id": "ch6",
+          "type": 1
+        },
+        {
+          "id": "ch7",
+          "type": 1
+        }
+      ]
+    },
+    "deck_number": 42,
+    "live_type": 1
+  },
+  "expected": {
+    "cards": [
+      {
+        "position": 1,
+        "card_id": "c1",
+        "raw_parameters": {
+          "dance": 333,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "parameters": {
+          "dance": 761,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "score_bonuses": {
+          "beat_add": 0,
+          "beat_multiply_permille": 100,
+          "active_skill_add": 0,
+          "active_skill_multiply_permille": 0,
+          "special_skill_add": 0,
+          "special_skill_multiply_permille": 0,
+          "critical_score_multiply_permille": 0,
+          "audience_amount_up_permille": 0
+        }
+      },
+      {
+        "position": 2,
+        "card_id": "c2",
+        "raw_parameters": {
+          "dance": 333,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "parameters": {
+          "dance": 455,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "score_bonuses": {
+          "beat_add": 0,
+          "beat_multiply_permille": 125,
+          "active_skill_add": 0,
+          "active_skill_multiply_permille": 0,
+          "special_skill_add": 0,
+          "special_skill_multiply_permille": 0,
+          "critical_score_multiply_permille": 0,
+          "audience_amount_up_permille": 0
+        }
+      },
+      {
+        "position": 3,
+        "card_id": "c3",
+        "raw_parameters": {
+          "dance": 333,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "parameters": {
+          "dance": 455,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "score_bonuses": {
+          "beat_add": 0,
+          "beat_multiply_permille": 125,
+          "active_skill_add": 0,
+          "active_skill_multiply_permille": 0,
+          "special_skill_add": 0,
+          "special_skill_multiply_permille": 0,
+          "critical_score_multiply_permille": 0,
+          "audience_amount_up_permille": 0
+        }
+      },
+      {
+        "position": 4,
+        "card_id": "c4",
+        "raw_parameters": {
+          "dance": 333,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "parameters": {
+          "dance": 455,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "score_bonuses": {
+          "beat_add": 0,
+          "beat_multiply_permille": 100,
+          "active_skill_add": 0,
+          "active_skill_multiply_permille": 0,
+          "special_skill_add": 0,
+          "special_skill_multiply_permille": 0,
+          "critical_score_multiply_permille": 0,
+          "audience_amount_up_permille": 0
+        }
+      },
+      {
+        "position": 5,
+        "card_id": "c5",
+        "raw_parameters": {
+          "dance": 333,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "parameters": {
+          "dance": 455,
+          "vocal": 667,
+          "visual": 1001,
+          "stamina": 2001,
+          "mental": 7,
+          "technique": 11
+        },
+        "score_bonuses": {
+          "beat_add": 0,
+          "beat_multiply_permille": 100,
+          "active_skill_add": 0,
+          "active_skill_multiply_permille": 0,
+          "special_skill_add": 0,
+          "special_skill_multiply_permille": 0,
+          "critical_score_multiply_permille": 0,
+          "audience_amount_up_permille": 0
+        }
+      }
+    ],
+    "parameter_bonus_cap": 1000000
+  },
+  "manual_ledger": {
+    "card_dance": "floor(floor(1001*333/1000)*1000/1000)=333; baseLevel 1 gives33.",
+    "slot1_dance": "floor(333*(1000+100 Yell+200 Company+300 accessory+400 photo)/1000)+23 Staff+31 accessory+41 photo=761.",
+    "other_dance": "floor(333*(1000+100 Yell+200 Company)/1000)+23 Staff=455.",
+    "score_bonus": "All cards receive100 from owned c7 outside the deck; source-card1 photo gives25 to neighbors2,3 even though card2 is a Buffer.",
+    "ignored_inputs": "Unavailable ability is not resolved; photoIds after photoEquipableCount=1 are not equipped."
+  }
+}

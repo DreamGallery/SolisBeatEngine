@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ef-score_get-2500",
+    "type": 1,
+    "name": "Score",
+    "description": "2500",
+    "grade": 0,
+    "maxGrade": 0,
+    "skillTargetId": "target-self"
+  },
+  {
+    "id": "ef-score_get-4500",
+    "type": 1,
+    "name": "SP Score",
+    "description": "4500",
+    "grade": 0,
+    "maxGrade": 0,
+    "skillTargetId": "target-self"
+  },
+  {
+    "id": "ef-vocal_up-3-target-all-10",
+    "type": 11,
+    "name": "Vocal Up",
+    "description": "10",
+    "grade": 3,
+    "maxGrade": 10,
+    "skillTargetId": "target-all"
+  }
+]
