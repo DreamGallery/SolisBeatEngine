@@ -56,7 +56,7 @@ type battleSimulateInput struct {
 	CriticalThreshold   engine.Integer                       `json:"critical_threshold,omitempty"`
 	RNGSeed             int64                                `json:"rng_seed"`
 	CardAudiences    *[]engine.Integer                  `json:"card_audiences,omitempty"`
-	CardCandidates   [10]engine.Integer                   `json:"card_candidates,omitempty"`
+	CardCandidates   engine.BattleAudienceCandidates      `json:"card_candidates,omitempty"`
 	LiveBonusSkills  [2][]engine.ProvidedInitialLiveSkill `json:"live_bonus_skills,omitempty"`
 	CardSkills       *[]soloCardSkillInput                `json:"card_skills,omitempty"`
 	Cards               *[]battleCardInput                   `json:"cards,omitempty"`

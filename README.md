@@ -9,8 +9,8 @@ For exact formulas, rounding rules, evaluation order, empirical scope, and a wor
 ## What It Calculates
 
 - **Opening attributes & audience candidates**: Computes per-card Vocal, Dance, Visual, Stamina, Mental, Technique, static score/critical/flat bonuses, initial skill cooldown reductions, and weighted audience candidates from a pre-Live account snapshot and MasterDB (`BuildDeckAttributes`, `BuildAudienceCandidates`, `BuildSoloAudienceCandidates`).
-- **Solo Live simulation (5 cards)**: Advances every effective chart through `pre_main` passives/LiveBonus, Beat or A/SP main execution, `before_critical` passives, end-of-chart continuous recovery/consumption and cooldown/duration ticks, and `post_main` passives (`EvaluateSoloLive`).
-- **Live Battle simulation (5v5, 10 cards)**: Simulates cross-team status interactions, Cover (`Status 26`), weakness prevention (`Status 15`), Battle strength-grade caps (`Status 1008`), deterministic lane clashes (`battleClashPower`), `after_opp_active` passives, and 10-card audience redistribution (`SimulateBattleLive`).
+- **Solo Live simulation (5 cards)** resolves `pre_main` passives and Live Bonuses, ordinary Beats (including Beat Boost and its stamina cost) or A/SP skills, and `before_critical` passives. At chart end it updates stamina, cooldowns and status durations before resolving `post_main` passives (`EvaluateSoloLive`).
+- **Live Battle simulation (5v5, 10 cards)** resolves lane clashes (`battleClashPower`), `after_opp_active` passives, and cross-team status interactions including attribute-down reflection, Cover (`Status 26`), weakness prevention (`Status 15`), and strength-grade caps (`Status 1008`). Before redistributing the audience across ten cards, the engine caps each card’s opening scoring audience at `floor(venue capacity / 10)` (`SimulateBattleLive`).
 - **Autonomous & replay modes**:
   - **Autonomous simulation** uses an `int64` seed to sample A/SP activation, Beat/A/SP critical hits, card and photo passive activations, and per-detail score draws from `950‰` to `1050‰`. Both single-match CLI commands and the HTTP service support this mode. The parallel `solo-monte-carlo` and `battle-monte-carlo` commands require an empty decision map. Omit `decisions` or pass `{}` or `null`.
   - **Conditional replay** uses per-chart decisions to reproduce activations, critical hits, lane clashes, and score draws. Supply `decisions` to `solo-simulate` or `battle-simulate`, or set the input's `Decisions` field when calling `EvaluateSoloLive` or `SimulateBattleLive` in Go. Both single-match CLI commands accept `--include-draw-spectrum` to list the scores for all 101 draw values from `950‰` through `1050‰`.
@@ -165,7 +165,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>TODO:</strong> <strong>Implement the remaining skill and photo rules.</strong></summary>
 
-> These include `SkillEfficacy 108` (`Status 56`) and `109` (`Status 57`), card skill rewrites (`RewrittenEfficacyIDs`, `PossessionType == 3`, card `LiveAbilityID`), `PhotoAbility 24` (`AudienceAmountUp`), and the unsupported interactions of `PhotoAbility 27..30`. Verify each rule against a match where it triggers. These cases currently return `unsupported` (`IsUnsupportedRule(err) == true`).
+> Card skill rewrites (`RewrittenEfficacyIDs`, `PossessionType == 3`, card `LiveAbilityID`), `PhotoAbility 24` (`AudienceAmountUp`), and some interactions of `PhotoAbility 27..30` remain open. [Rule coverage](docs/scoring-model.md#7-empirical-scope-and-confirmed-limitations)
 
 </details>
 
@@ -194,6 +194,13 @@ go test -count=1 ./...
 <summary><strong>Unobservable:</strong> <strong>Original server PRNG seed.</strong></summary>
 
 > A caller-supplied Go `int64` seed reproduces local runs. The available match records omit the server seed, so they cannot reproduce an original match's full sequence of random draws.
+
+</details>
+
+<details>
+<summary><strong>Provisional:</strong> <strong>Priority when reflection and weakness prevention overlap.</strong></summary>
+
+> When the target has both Status 56 and Status 15, the engine reflects an incoming attribute reduction first. This order still needs confirmation from a Battle record with both statuses active on the same target.
 
 </details>
 

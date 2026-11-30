@@ -38,6 +38,22 @@ type BattleSkillFailure struct {
 	EachFailureTypes []int32 `json:"each_failure_types,omitempty"`
 }
 
+// BattleAudienceCandidates supplies pre-allocation counts for both five-card teams.
+type BattleAudienceCandidates [10]Integer
+
+func (c *BattleAudienceCandidates) UnmarshalJSON(data []byte) error {
+	var values []Integer
+	if err := json.Unmarshal(data, &values); err != nil {
+		return err
+	}
+	if values != nil && len(values) != len(c) {
+		return invalid("BattleLiveInput", "card_candidates must contain ten entries")
+	}
+	*c = BattleAudienceCandidates{}
+	copy(c[:], values)
+	return nil
+}
+
 // BattleLiveInput specifies all inputs for a general 5v5 Live Battle simulation.
 type BattleLiveInput struct {
 	QuestID             string                        `json:"quest_id"`
@@ -51,7 +67,7 @@ type BattleLiveInput struct {
 	Cards               [10]SoloCardInput            `json:"cards"` // 0..4 team 1 (1..5), 5..9 team 2 (6..10)
 	CardAudiences       [10]Integer                   `json:"-"`
 	HasCardAudiences    bool                          `json:"-"`
-	CardCandidates      [10]Integer                   `json:"card_candidates,omitempty"`
+	CardCandidates      BattleAudienceCandidates      `json:"card_candidates,omitempty"`
 	LiveBonusSkills     [2][]ProvidedInitialLiveSkill `json:"live_bonus_skills,omitempty"`
 	Decisions           map[int64]BattleChartDecision `json:"decisions,omitempty"`
 	IncludeDrawSpectrum bool                          `json:"include_draw_spectrum,omitempty"`
@@ -175,6 +191,45 @@ func AllocateBattleAudience(candidates [10]Integer, totalCap Integer) [10]Intege
 	return out
 }
 
+// initBattleScoreSeats limits each card's opening score audience to its share of
+// venue capacity. Audience statuses redistribute this pool during a Battle.
+// The live attendance and the seats used for fan-share skills stay independent.
+func (s *soloLiveState) initBattleScoreSeats(totalAudience Integer) error {
+	if s.quest.MaxCapacity <= 0 {
+		return nil
+	}
+	quota := s.quest.MaxCapacity / Integer(len(s.cards))
+	setting := s.master.Setting
+	haveWeights := setting.LiveLightFanAmountWeightPermil != 0 || setting.LiveMiddleFanAmountWeightPermil != 0 || setting.LiveHeavyFanAmountWeightPermil != 0
+	seats := make([]Integer, len(s.cards))
+	useScoreSeats := s.cardAudiences != nil || totalAudience > s.quest.MaxCapacity
+	var pool Integer
+	for i, card := range s.cards {
+		candidate := s.seatAudience(i, totalAudience)
+		switch {
+		case card.ScoreAudienceCandidate != nil:
+			candidate = *card.ScoreAudienceCandidate
+			useScoreSeats = true
+		case haveWeights && (card.LightFans != 0 || card.MiddleFans != 0 || card.HeavyFans != 0):
+			count, err := ComputeAudienceCandidate(int64(card.LightFans), int64(card.MiddleFans), int64(card.HeavyFans),
+				int64(setting.LiveLightFanAmountWeightPermil), int64(setting.LiveMiddleFanAmountWeightPermil),
+				int64(setting.LiveHeavyFanAmountWeightPermil), int64(setting.LiveMinimumGuaranteedAudienceAmount))
+			if err != nil {
+				return err
+			}
+			candidate = Integer(count)
+			useScoreSeats = true
+		}
+		seats[i] = min(candidate, quota)
+		pool += seats[i]
+	}
+	if useScoreSeats {
+		s.battleScoreSeats = seats
+		s.battleScoreAudienceTotal = pool
+	}
+	return nil
+}
+
 // SimulateBattleLive executes a complete 5v5 Battle simulation driven cleanly by MasterDB tables.
 func SimulateBattleLive(input BattleLiveInput, master SoloMasterTables) (BattleLiveResult, error) {
 	var res BattleLiveResult
@@ -243,6 +298,13 @@ func SimulateBattleLive(input BattleLiveInput, master SoloMasterTables) (BattleL
 		totalAud = quest.MaxCapacity
 	}
 
+	// An explicit full-deck vector overrides individual candidate sources.
+	// Older Go inputs encode the omitted fixed-size vector as ten zeroes.
+	if input.CardCandidates != ([10]Integer{}) {
+		for i := range input.Cards {
+			input.Cards[i].ScoreAudienceCandidate = &input.CardCandidates[i]
+		}
+	}
 	state, err := newSoloLiveState(master, quest, input.MoodType, input.Cards[:], true, input.RNGSeed)
 	if err != nil {
 		return res, err
@@ -266,6 +328,9 @@ func SimulateBattleLive(input BattleLiveInput, master SoloMasterTables) (BattleL
 		return res, err
 	}
 	state.cardAudiences = audSlice
+	if err := state.initBattleScoreSeats(totalAud); err != nil {
+		return res, err
+	}
 
 	for team := 0; team < 2; team++ {
 		if err := state.initLiveBonusTeam(team, input.LiveBonusSkills[team], quest.LiveBonusGroupID); err != nil {

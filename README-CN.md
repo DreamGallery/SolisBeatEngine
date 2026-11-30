@@ -9,8 +9,8 @@ SolisBeatEngine 是面向《IDOLY PRIDE アイドリープライド》单人 Liv
 ## 核心能力
 
 - **开场属性与候选观众**：依据赛前账户快照和 MasterDB 计算逐卡 Dance/Vocal/Visual/体力/精神/技巧、静态得分/暴击/固定值加成、开场技能冷却缩减及加权候选观众（`BuildDeckAttributes`、`BuildAudienceCandidates`、`BuildSoloAudienceCandidates`）。
-- **单人 Live 模拟（5 卡）**：按有效谱面推进 `pre_main` 被动/LiveBonus、Beat 或 A/SP 主行动、`before_critical` 被动、拍末持续恢复/扣减与冷却/持续时间递减，以及 `post_main` 被动（`EvaluateSoloLive`）。
-- **5v5 Live 对战模拟（10 卡）**：支持跨队状态交互、掩护（`Status 26`）、低下效果防止（`Status 15`）、对战强化上限压制（`Status 1008`）、确定性轨道抢位（`battleClashPower`）、对手 A 技后触发被动（`after_opp_active`）与 10 卡观众重分配（`SimulateBattleLive`）。
+- **单人 Live 模拟（5 卡）**逐拍结算 `pre_main` 被动与关卡 LiveBonus、普通拍（含节拍增益及其体力消耗）或 A/SP 技能及 `before_critical` 被动。拍末更新体力、冷却和状态时长，再结算 `post_main` 被动（`EvaluateSoloLive`）。
+- **5v5 Live 对战模拟（10 卡）**结算轨道抢位（`battleClashPower`）、对手 A 技后触发的被动（`after_opp_active`），以及属性降低反射、掩护（`Status 26`）、弱化防止（`Status 15`）和强化上限压制（`Status 1008`）。每卡的开场计分观众以关卡容量的十分之一向下取整为上限，随后按集目和隐身重分配双方 10 张卡的观众（`SimulateBattleLive`）。
 - **自主模拟与条件回放**：
   - **自主模拟**按 `int64` 种子抽取 A/SP 发动、Beat/A/SP 暴击、卡面与写真被动发动，以及各效果的 `950..1050‰` 得分浮动。两个单场 CLI 命令和 HTTP 服务均支持自主模拟。并行蒙特卡洛命令 `solo-monte-carlo`、`battle-monte-carlo` 要求决策表为空，可省略 `decisions` 或传入 `{}`、`null`。
   - **条件回放**按给定的逐拍决策复算发动、暴击、抢位和得分浮动。单场 CLI 命令 `solo-simulate`、`battle-simulate` 读取输入中的 `decisions`。直接调用 Go 函数 `EvaluateSoloLive`、`SimulateBattleLive` 时，设置输入结构体的 `Decisions` 字段即可。两个单场 CLI 命令均可用 `--include-draw-spectrum` 列出从 `950‰` 到 `1050‰` 的 101 个浮动值各自对应的得分。
@@ -163,7 +163,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>TODO:</strong> <strong>补齐技能和写真规则。</strong></summary>
 
-> 待实现的规则包括 `SkillEfficacy 108`（`Status 56`）和 `109`（`Status 57`）、技能改写（`RewrittenEfficacyIDs`、`PossessionType == 3`、卡面 `LiveAbilityID`）、`PhotoAbility 24`（`AudienceAmountUp`）及 `PhotoAbility 27..30` 中尚未支持的交互。每项规则需用实际触发记录验证，当前均返回 `unsupported`（`IsUnsupportedRule(err) == true`）。
+> 待补规则包括技能改写（`RewrittenEfficacyIDs`、`PossessionType == 3`、卡面 `LiveAbilityID`）、`PhotoAbility 24`（`AudienceAmountUp`）及 `PhotoAbility 27..30` 的部分交互。[规则覆盖范围](docs/scoring-model.md#7-empirical-scope-and-confirmed-limitations)
 
 </details>
 
@@ -192,6 +192,13 @@ go test -count=1 ./...
 <summary><strong>不可观测：</strong> <strong>原服随机种子。</strong></summary>
 
 > 自主模拟可用调用方给定的 Go `int64` 种子复现本地结果。现有战报未提供原服 PRNG 种子，无法据此还原单场完整的随机序列。
+
+</details>
+
+<details>
+<summary><strong>暂定规则：</strong> <strong>反射与弱化防止的结算顺序。</strong></summary>
+
+> 当目标同时持有反射（状态 56）和弱化防止（状态 15）时，引擎先结算反射。这一顺序仍需用两种状态同时生效时的原服战报验证。
 
 </details>
 

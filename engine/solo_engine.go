@@ -116,6 +116,8 @@ type SoloCardInput struct {
 	LightFans              Integer                  `json:"light_fans,omitempty"`
 	MiddleFans             Integer                  `json:"middle_fans,omitempty"`
 	HeavyFans              Integer                  `json:"heavy_fans,omitempty"`
+	// ScoreAudienceCandidate is the pre-allocation fan candidate for Battle scoring.
+	ScoreAudienceCandidate *Integer                 `json:"score_audience_candidate,omitempty"`
 	StrengthModifiers      []StrengthEffectModifier `json:"strength_modifiers,omitempty"`
 	Skills                 []ProvidedInitialLiveSkill `json:"skills"`
 }
@@ -352,6 +354,8 @@ type soloLiveState struct {
 	heldBeforeA     [][]soloContribution
 	heldBeforeSP    [][]soloContribution
 	cardAudiences   []Integer
+	battleScoreSeats []Integer
+	battleScoreAudienceTotal Integer
 	cardCandidates  []Integer
 	fanEngagePermil [2]Integer
 	combos          [2]Integer
@@ -425,6 +429,9 @@ func newSoloLiveState(master SoloMasterTables, quest SoloQuest, moodType Integer
 	}
 	for s := 0; s < n; s++ {
 		c := cards[s]
+		if isBattle && c.ScoreAudienceCandidate != nil && *c.ScoreAudienceCandidate < 0 {
+			return nil, invalid("BattleLiveInput", "negative score_audience_candidate")
+		}
 		for _, sm := range c.StrengthModifiers {
 			if sm.EffectType < 27 || sm.EffectType > 30 || sm.Value < 0 || sm.StatusEffectType <= 0 {
 				return nil, invalid("PhotoAbility", fmt.Sprintf("invalid StrengthModifier on card %d: %+v", s+1, sm))
@@ -1218,6 +1225,21 @@ func (s *soloLiveState) hasAnyStatusInSet(slot int, set map[int32]bool) bool {
 	return false
 }
 
+// Only an opposing card's attribute reduction can reflect. The original caster
+// still owns the skill detail and status reason after reflection.
+func (s *soloLiveState) attributeDownRecipient(caster, target int) (int, error) {
+	if caster < 0 || caster/5 == target/5 {
+		return target, nil
+	}
+	if s.projectedStatusValue(target, 56) == 0 {
+		return target, nil
+	}
+	if s.projectedStatusValue(caster, 56) > 0 {
+		return 0, unsupported("SkillEfficacy 108", "an opposing attribute-down caster with reflection is outside the current MasterDB loadouts")
+	}
+	return caster, nil
+}
+
 func (s *soloLiveState) projectedStatusGrade(slot int, statusType int32) Integer {
 	for _, e := range s.projectEffects(slot) {
 		if e.StatusType == statusType {
@@ -1601,7 +1623,7 @@ func (s *soloLiveState) seatAudience(slot int, totalAud Integer) Integer {
 	return totalAud / Integer(len(s.cards))
 }
 
-func (s *soloLiveState) audienceWeightsAndDirectBonus(slot int, totalAud Integer) ([]Integer, Integer, Integer) {
+func (s *soloLiveState) audienceWeightsAndDirectBonus(slot int, totalAud Integer, scoreSeats []Integer) ([]Integer, Integer, Integer) {
 	n := len(s.cards)
 	var directBonus Integer
 	deltas := make([]Integer, n)
@@ -1628,6 +1650,9 @@ func (s *soloLiveState) audienceWeightsAndDirectBonus(slot int, totalAud Integer
 	var sumW Integer
 	for j := 0; j < n; j++ {
 		seat := s.seatAudience(j, totalAud)
+		if scoreSeats != nil {
+			seat = scoreSeats[j]
+		}
 		wj := seat * (1000 + deltas[j])
 		if wj < 0 {
 			wj = 0
@@ -1639,7 +1664,10 @@ func (s *soloLiveState) audienceWeightsAndDirectBonus(slot int, totalAud Integer
 }
 
 func (s *soloLiveState) audienceFactor(slot int, totalAud Integer) (Integer, Integer) {
-	w, sumW, directBonus := s.audienceWeightsAndDirectBonus(slot, totalAud)
+	if s.battleScoreSeats != nil {
+		totalAud = s.battleScoreAudienceTotal
+	}
+	w, sumW, directBonus := s.audienceWeightsAndDirectBonus(slot, totalAud, s.battleScoreSeats)
 	var effSeat Integer
 	if totalAud > 0 && sumW > 0 && sumW != totalAud*1000 {
 		num := new(big.Int).Mul(big.NewInt(int64(w[slot])), big.NewInt(int64(totalAud)))
@@ -2105,7 +2133,7 @@ func (s *soloLiveState) executeBeats(
 			return nil, err
 		}
 		effs := s.projectEffects(slot)
-		var rtScore, rtBeat, rtCrit, beatBoostVal Integer
+		var rtScore, rtBeat, rtCrit Integer
 		for _, e := range effs {
 			switch e.StatusType {
 			case 4:
@@ -2115,7 +2143,12 @@ func (s *soloLiveState) executeBeats(
 			case 8:
 				rtCrit += e.Value
 			case 57:
-				beatBoostVal += e.Value
+				// The icon can remain active when the card cannot pay for this beat.
+				if e.Value2 > 0 && s.cards[slot].Stamina >= e.Value2 {
+					s.cards[slot].Stamina -= e.Value2
+					s.cumStaminaPaid[slot] += e.Value2
+					rtBeat += e.Value
+				}
 			}
 		}
 		audBase, audDelta := s.audienceFactor(slot, totalAud)
@@ -2129,7 +2162,7 @@ func (s *soloLiveState) executeBeats(
 			RatePermille:                 beatRate,
 			StaticBeatBonusPermille:      s.cards[slot].StaticBeatBonus,
 			RuntimeScoreBonusPermille:    rtScore,
-			RuntimeBeatBonusPermille:     rtBeat + beatBoostVal,
+			RuntimeBeatBonusPermille:     rtBeat,
 			RuntimeAudienceDeltaPermille: audDelta,
 			AudienceAdvantagePermille:    audBase,
 			ComboAdvantagePermille:       s.comboFactor(slot),
@@ -2507,19 +2540,28 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			affGrade := s.strengthModifiersFor(slot, 29, pe.mech.statusType)
 			affCount := s.strengthModifiersFor(slot, 30, pe.mech.statusType)
 			appliedTargets := make([]int32, 0, len(targets))
-			for _, t := range targets {
-				ts := int(t - 1)
-				// Check weakness prevention (status 15, probability = value permille).
-				// Prevented targets are omitted from TargetSlots cleanly.
-				if s.master.WeaknessSt[pe.mech.statusType] {
+			for _, target := range targets {
+				initialSlot := int(target - 1)
+				ts := initialSlot
+				if s.master.WeaknessDownSt[pe.mech.statusType] {
+					recipient, err := s.attributeDownRecipient(slot, initialSlot)
+					if err != nil {
+						return nil, 0, false, err
+					}
+					ts = recipient
+				}
+				// Reflection takes priority on the incoming target. Only a direct
+				// hit reaches that target's weakness-prevention roll.
+				if ts == initialSlot && s.master.WeaknessSt[pe.mech.statusType] {
 					if wpVal := s.projectedStatusValue(ts, 15); wpVal > 0 {
 						if wpVal >= 1000 || Integer(s.rng.Intn(1000)) < wpVal {
 							continue
 						}
 					}
 				}
-				if !slices.Contains(appliedTargets, t) {
-					appliedTargets = append(appliedTargets, t)
+				recipientCard := int32(ts + 1)
+				if !slices.Contains(appliedTargets, recipientCard) {
+					appliedTargets = append(appliedTargets, recipientCard)
 				}
 				ef := OpeningStatusEffect{
 					StatusType: pe.mech.statusType, SkillEfficacyType: pe.efficacy.Type,
@@ -3027,7 +3069,7 @@ func (s *soloLiveState) computeSkillDetailScoreWithScale(category Integer, slot 
 	rate := pe.ratePermille
 	switch pe.efficacy.Type {
 	case 4: // less fan amount: floor(rate * (1 + 0.45 * (1 - floor(1000*w[slot]/sumW)/1000)^2))
-		w, sumW, _ := s.audienceWeightsAndDirectBonus(slot, totalAud)
+		w, sumW, _ := s.audienceWeightsAndDirectBonus(slot, totalAud, nil)
 		if sumW > 0 {
 			shareBig := new(big.Int).Quo(
 				new(big.Int).Mul(big.NewInt(int64(w[slot])), big.NewInt(1000)),

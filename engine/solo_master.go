@@ -631,6 +631,7 @@ var soloStatusMechanisms = map[Integer]soloStatusMechanism{
 	56:  {statusType: 18, unit1: 75, defaultMax: 20, defaultLimitBreak: 30},
 	57:  {statusType: 19, unit1: 75, defaultMax: 20, defaultLimitBreak: 30},
 	58:  {statusType: 20, unit1: 75, defaultMax: 20, defaultLimitBreak: 30},
+	109: {statusType: 57, unit1: 150, defaultMax: 20},
 	59:  {statusType: 21, unit1: 400, defaultMax: 30},
 	60:  {statusType: 22, unit1: 150, defaultMax: 30},
 	61:  {statusType: 23, unit1: 100, defaultMax: 30},
@@ -667,6 +668,7 @@ var soloStatusMechanisms = map[Integer]soloStatusMechanism{
 	103: {statusType: 54, unit1: 50, ampTarget: 17},
 	104: {statusType: 55, unit1: 25, ampTarget: 1006},
 	105: {statusType: 1010, unit1: 25, ampTarget: 1001},
+	108: {statusType: 56, unit1: 1000, defaultMax: 1},
 	110: {statusType: 58, unit1: 25, ampTarget: 14},
 	113: {statusType: 59, unit1: 0},
 }
@@ -691,11 +693,13 @@ var soloStatusTokens = map[string]int32{
 	"skill_success_rate_up":        13,
 	"tension_up":                   14,
 	"weakness_effect_prevention":   15,
+	"weakness_effect_reflection":   56,
 	"combo_score_up":               16,
 	"passive_skill_score_up":       17,
 	"vocal_boost":                  18,
 	"dance_boost":                  19,
 	"visual_boost":                 20,
+	"beat_boost":                   57,
 	"dance_down":                   1001,
 	"vocal_down":                   1002,
 	"visual_down":                  1003,
@@ -974,8 +978,6 @@ func parseEfficacyCore(e openingEfficacy, master SoloMasterTables) (soloParsedEf
 		}
 		p.category = soloCatEraseAllStrength
 		return p, nil
-	case 108, 109:
-		return p, unsupported("live-state-general-solo-v1", "unsupported SkillEfficacy type "+strconv.FormatInt(int64(e.Type), 10)+" ("+e.ID+"): runtime reflection/beat-boost hook unverified")
 	case 111:
 		if !p.hasTarget {
 			return p, invalid("SkillTarget", "strength_effect_value_decrease requires SkillTargetID "+e.ID)
@@ -1184,6 +1186,8 @@ func parseStatusChangeTokens(id, targetID string) (string, string) {
 func ComputeSoloStatusValue(effect *OpeningStatusEffect, unit1 Integer) {
 	effect.Value = unit1 * effect.Grade
 	switch effect.SkillEfficacyType {
+	case 109:
+		effect.Value2 = 2 * effect.Grade
 	case 21:
 		v2 := 7 * effect.Grade
 		if alt := 20 + 3*effect.Grade; alt < v2 {

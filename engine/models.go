@@ -224,6 +224,12 @@ func (v *UserCharacter) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// HasAudienceCandidate distinguishes an explicit zero from an omitted legacy field.
+func (v UserCharacter) HasAudienceCandidate() bool {
+	_, present := v.fields["audienceCandidateAmount"]
+	return present || v.AudienceCandidateAmount != 0
+}
+
 type CompanyParameterBonus struct {
 	ParameterType Integer `json:"bonusParameterType"`
 	UpPermille    Integer `json:"bonusParameterUpPermil"`

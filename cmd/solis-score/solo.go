@@ -574,13 +574,30 @@ func buildTeamCardsFromAccount(account engine.AccountSnapshot, masterDir string,
 	if err != nil {
 		return out, err
 	}
-	fanByChar := make(map[string][3]engine.Integer, len(account.Characters))
+	characters := make(map[string]engine.UserCharacter, len(account.Characters))
+	hasNormalCharacter := false
 	for _, ch := range account.Characters {
-		fanByChar[ch.CharacterID] = [3]engine.Integer{ch.LightFanAmount, ch.MiddleFanAmount, ch.HeavyFanAmount}
+		characters[ch.CharacterID] = ch
+		if soloMaster.Characters[ch.CharacterID] == 1 {
+			hasNormalCharacter = true
+		}
 	}
 	for i := range cards {
-		if f, ok := fanByChar[cards[i].CharacterID]; ok {
-			cards[i].LightFans, cards[i].MiddleFans, cards[i].HeavyFans = f[0], f[1], f[2]
+		if ch, ok := characters[cards[i].CharacterID]; ok {
+			cards[i].LightFans, cards[i].MiddleFans, cards[i].HeavyFans = ch.LightFanAmount, ch.MiddleFanAmount, ch.HeavyFanAmount
+		}
+	}
+	if liveType == 2 && hasNormalCharacter {
+		candidates, err := engine.BuildSoloAudienceCandidates(account, soloMaster, deck, cardsTbl)
+		if err != nil {
+			return out, err
+		}
+		for i, card := range cards {
+			kind := soloMaster.Characters[card.CharacterID]
+			// Special characters use the account-wide normal-character average.
+			if kind == 3 || kind == 4 || (kind == 1 && characters[card.CharacterID].HasAudienceCandidate()) {
+				cards[i].ScoreAudienceCandidate = &candidates[i]
+			}
 		}
 	}
 	return cards, nil
