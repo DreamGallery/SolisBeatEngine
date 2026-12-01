@@ -552,7 +552,7 @@ func TestBattleStatus1008DynamicCapRecoveryAndInversion(t *testing.T) {
 		t.Fatalf("chart 3 after 1008 removal expected ScoreUp restored to G12, got %+v", e)
 	}
 
-	// Case B: WeaknessInversion removes 1008 (G10) -> inverts 1001->1, 1007->24, AND adds +10 grade to every active strength status!
+	// Inverting 1008 also grants half of each active strength type's maximum grade.
 	in.Cards[1].Skills = []ProvidedInitialLiveSkill{{SkillID: "sk-winv", SkillLevel: 1, Status: OpeningSkillStatus{SkillIndex: 3, CoolTime: 3}}}
 	resB, err := SimulateBattleLive(in, m)
 	if err != nil {

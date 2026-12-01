@@ -161,13 +161,6 @@ go test -count=1 ./...
 ## 主要限制与边界
 
 <details>
-<summary><strong>TODO:</strong> <strong>补齐技能和写真规则。</strong></summary>
-
-> 待补规则包括技能改写（`RewrittenEfficacyIDs`、`PossessionType == 3`、卡面 `LiveAbilityID`）、`PhotoAbility 24`（`AudienceAmountUp`）及 `PhotoAbility 27..30` 的部分交互。[规则覆盖范围](docs/scoring-model.md#7-empirical-scope-and-confirmed-limitations)
-
-</details>
-
-<details>
 <summary><strong>TODO:</strong> <strong>核实历史曲目 <code>music-hsm-007-gwhs-01</code> 的拍分系数。</strong></summary>
 
 > 用该曲目的原服对局验证系数后更新补充表。加载现有补充表时，`DerivePrestartBeatRatePermille` 返回 `unsupported Music`。显式传入正数 `beat_rate_permille` 可按调用方假设运行。
@@ -203,6 +196,13 @@ go test -count=1 ./...
 </details>
 
 <details>
+<summary><strong>暂定规则：</strong> <strong>对战阶数上限生效时的写真增阶。</strong></summary>
+
+> `Status 1008` 生效期间，写真（`PhotoAbility 27/29`）新加的阶数以当时的剩余空间为限。上限解除后，只保留实际加上的阶数。[算法说明](docs/scoring-model.md#stamina--buff-projection)
+
+</details>
+
+<details>
 <summary><strong>实证受限：</strong> <strong>状态 15 低于 <code>1000‰</code> 时的弱化防止概率。</strong></summary>
 
 > 已核查的 22 条效果 `40` 定义均直接施加 10 阶状态（`1000‰`）。引擎已实现概率分支，现有战报缺少在有效值低于 `1000‰` 时触发弱化判定的记录。
@@ -220,13 +220,6 @@ go test -count=1 ./...
 <summary><strong>输入约定：</strong> <strong>5v5 编队与效果 5。</strong></summary>
 
 > 双方十张卡的已结算开场属性和技能足以运行模拟。若卡片三档粉丝数（`light_fans`、`middle_fans`、`heavy_fans`）全为零，效果 `5` 使用队伍的 `fan_engage_permil`。队伍值省略或为零时按 `0‰` 计算。
-
-</details>
-
-<details>
-<summary><strong>输入约定：</strong> <strong>状态 59 的强化效果数量上限。</strong></summary>
-
-> 效果 `113` 的定义需要正的上限增量。结算效果 `9` 时，若 `Status 59` 已生效却缺少正增量，引擎返回 `unsupported`。
 
 </details>
 

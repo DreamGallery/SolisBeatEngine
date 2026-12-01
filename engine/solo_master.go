@@ -1015,6 +1015,8 @@ func parseEfficacyCore(e openingEfficacy, master SoloMasterTables) (soloParsedEf
 	return p, nil
 }
 
+const defaultStatusDuration = 999
+
 func parseSoloDuration(e openingEfficacy) int32 {
 	if idx := strings.LastIndex(e.Description, "["); idx >= 0 {
 		rest := e.Description[idx+1:]
@@ -1024,7 +1026,7 @@ func parseSoloDuration(e openingEfficacy) int32 {
 			}
 		}
 	}
-	return 999
+	return defaultStatusDuration
 }
 
 func parseScoreRateFromEfficacyID(id string) Integer {

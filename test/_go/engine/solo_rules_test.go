@@ -240,7 +240,7 @@ func TestRegressionPhotoAbility27To30PropagationAndBounds(t *testing.T) {
 		}
 	})
 
-	t.Run("unsupported_non_self_or_999_duration_fail_closed", func(t *testing.T) {
+	t.Run("unsupported_non_self_target_and_audience_modifier", func(t *testing.T) {
 		m := testSoloMasterBase()
 		attrs := DeckAttributes{}
 		for i := 1; i <= 5; i++ {
@@ -253,37 +253,6 @@ func TestRegressionPhotoAbility27To30PropagationAndBounds(t *testing.T) {
 		}
 		if _, err := BuildSoloCardInputs(attrs, [5][]ProvidedInitialLiveSkill{}, m, defs, [5]Integer{}); err == nil {
 			t.Fatal("expected unsupported error for non-self PhotoAbility 27..30 target")
-		}
-
-		// Also fail closed on PhotoAbility 28/30 extending permanent/999-beat status effect.
-		m3 := testSoloMasterBase()
-		m3.MusicCharts["chart-test"] = []TransitionMusicChart{{ID: "chart-test", Number: 1, Type: 1}}
-		addSoloSkill(&m3, "syn-perm-vu", 3, 1000, openingEfficacy{
-			ID: "ef-vocal_up-2-target-self", Type: 14, Grade: 2, MaxGrade: 20, SkillTargetID: "target-self",
-		})
-		in3 := testSoloBaseInput(1000, 50)
-		in3.Cards[0].Skills = []ProvidedInitialLiveSkill{{SkillID: "syn-perm-vu", SkillLevel: 1, Status: OpeningSkillStatus{SkillIndex: 3, RemainCount: 1}}}
-		in3.Cards[0].StrengthModifiers = []StrengthEffectModifier{{EffectType: 28, StatusEffectType: 2, Value: 3}}
-		if _, err := EvaluateSoloLive(in3, m3); err == nil || !strings.Contains(strings.ToLower(err.Error()), "unsupported") {
-			t.Fatalf("expected unsupported error for PhotoAbility 28 on 999 duration, got %v", err)
-		}
-
-		// Also fail closed on battle status 1008 cap interaction with PhotoAbility 27/29.
-		bm := testBattleMasterBase()
-		bin := testBattleBaseInput(&bm, []TransitionMusicChart{{ID: "chart-battle", Number: 1, Type: 1}})
-		addBattleSkill(&bm, "syn-cap1008", 3, 1000, openingEfficacy{
-			ID: "ef-applied_strength_effect_cap-5-target-opponent_center-5", Type: 71, Description: "上限[5ビート]", Grade: 5, MaxGrade: 20, SkillTargetID: "target-opponent_center",
-		})
-		addBattleSkill(&bm, "syn-vu-self", 3, 1000, openingEfficacy{
-			ID: "ef-vocal_up-2-target-self-5", Type: 14, Description: "上昇[5ビート]", Grade: 2, MaxGrade: 20, SkillTargetID: "target-self",
-		})
-		bin.Cards[5].Mental = 2000 // opponent applies 1008 first
-		bin.Cards[5].Skills = []ProvidedInitialLiveSkill{{SkillID: "syn-cap1008", SkillLevel: 1, Status: OpeningSkillStatus{SkillIndex: 3}}}
-		bin.Cards[0].Mental = 100
-		bin.Cards[0].StrengthModifiers = []StrengthEffectModifier{{EffectType: 27, StatusEffectType: 2, Value: 1}}
-		bin.Cards[0].Skills = []ProvidedInitialLiveSkill{{SkillID: "syn-vu-self", SkillLevel: 1, Status: OpeningSkillStatus{SkillIndex: 3}}}
-		if _, err := SimulateBattleLive(bin, bm); err == nil || !strings.Contains(strings.ToLower(err.Error()), "unsupported") {
-			t.Fatalf("expected unsupported error for PhotoAbility 27 with status 1008 cap, got %v", err)
 		}
 
 		// Also fail closed on AudienceAmountUp (effectType 24) in BuildSoloCardInputs.

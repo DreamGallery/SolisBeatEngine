@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"math/big"
 	"math/rand"
 	"slices"
@@ -1361,14 +1362,10 @@ func (s *soloLiveState) projectEffects(slot int) []OpeningStatusEffect {
 		if idx1008 := pos[1008]; idx1008 > 0 {
 			limVal := rows[idx1008-1].Value
 			if limVal > 0 {
-				rem := 1000 - limVal
-				if rem < 0 {
-					rem = 0
-				}
 				for i := range rows {
 					st := rows[i].StatusType
 					if s.master.StrengthSt[st] && rows[i].MaxGrade > 0 {
-						limCap := rows[i].MaxGrade * rem / 1000
+						limCap := battleStrengthGradeCap(rows[i].MaxGrade, limVal)
 						if rows[i].Grade > limCap {
 							rows[i].Grade = limCap
 							unit1 := Integer(0)
@@ -1731,6 +1728,35 @@ const (
 	soloTrigFilterOnlyBeforeCrit
 )
 
+func battleStrengthGradeCap(maxGrade, restrictionPermille Integer) Integer {
+	return maxGrade * max(0, 1000-restrictionPermille) / 1000
+}
+
+func extendStatusDuration(effect *OpeningStatusEffect, extra Integer) error {
+	if extra > math.MaxInt32-Integer(effect.RemainingCharts) {
+		return invalid("status duration", "extended remaining beat count exceeds int32")
+	}
+	effect.RemainingCharts += int32(extra)
+	return nil
+}
+
+// Strength modifiers are nonnegative, including those supplied through the Go and JSON inputs.
+func addStrengthModifier(value, bonus Integer) Integer {
+	return value + min(bonus, math.MaxInt64-value)
+}
+
+func (s *soloLiveState) photoGradeAtGrant(slot int, effect OpeningStatusEffect, bonus Integer) Integer {
+	if s.isBattle && effect.MaxGrade > 0 {
+		if restriction := s.projectedStatusValue(slot, 1008); restriction > 0 {
+			// Skill grades still recover when 1008 ends. Only the new photo bonus
+			// uses the room left after existing grades and this skill's base grant.
+			room := battleStrengthGradeCap(effect.MaxGrade, restriction) - s.projectedStatusGrade(slot, effect.StatusType)
+			bonus = min(bonus, max(0, room-effect.Grade))
+		}
+	}
+	return addStrengthModifier(effect.Grade, bonus)
+}
+
 func (s *soloLiveState) strengthModifiersFor(slot int, effectType int64, statusType int32) Integer {
 	if slot < 0 || slot >= len(s.cards) {
 		return 0
@@ -1738,7 +1764,7 @@ func (s *soloLiveState) strengthModifiersFor(slot int, effectType int64, statusT
 	var sum Integer
 	for _, sm := range s.cards[slot].StrengthModifiers {
 		if sm.EffectType == effectType && sm.StatusEffectType == statusType {
-			sum += sm.Value
+			sum = addStrengthModifier(sum, sm.Value)
 		}
 	}
 	return sum
@@ -2571,24 +2597,13 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 				}
 				recGrade := s.strengthModifiersFor(ts, 27, pe.mech.statusType)
 				recCount := s.strengthModifiersFor(ts, 28, pe.mech.statusType)
-				totalGradeDelta := affGrade + recGrade
-				totalCountDelta := affCount + recCount
-				if totalCountDelta > 0 {
-					if ef.RemainingCharts == 999 {
-						return nil, 0, false, unsupported("PhotoAbility", fmt.Sprintf("PhotoAbility 28/30 duration extension on permanent status %d is unsupported", ef.StatusType))
-					}
-					ef.RemainingCharts += int32(totalCountDelta)
+				totalGradeDelta := addStrengthModifier(affGrade, recGrade)
+				totalCountDelta := addStrengthModifier(affCount, recCount)
+				if err := extendStatusDuration(&ef, totalCountDelta); err != nil {
+					return nil, 0, false, err
 				}
-				if totalGradeDelta > 0 {
-					if pe.mech.unit1 == 0 || pe.efficacy.Grade == 0 || pe.mech.ampTarget != 0 || pe.mech.capTarget != 0 {
-						return nil, 0, false, unsupported("PhotoAbility", fmt.Sprintf("PhotoAbility 27/29 grade increase on ungraded/special status %d is unsupported", ef.StatusType))
-					}
-					ef.Grade += totalGradeDelta
-				}
-				if s.isBattle && s.master.StrengthSt[pe.mech.statusType] {
-					if limVal := s.projectedStatusValue(ts, 1008); limVal > 0 && ef.MaxGrade > 0 && totalGradeDelta > 0 {
-						return nil, 0, false, unsupported("PhotoAbility", fmt.Sprintf("PhotoAbility 27/29 interaction with battle status 1008 cap on status %d is unsupported", ef.StatusType))
-					}
+				if totalGradeDelta > 0 && ef.Grade > 0 && pe.mech.unit1 > 0 && pe.mech.ampTarget == 0 && pe.mech.capTarget == 0 {
+					ef.Grade = s.photoGradeAtGrant(ts, ef, totalGradeDelta)
 				}
 				ComputeSoloStatusValue(&ef, pe.mech.unit1)
 				srcCard := int32(slot + 1)
@@ -2658,7 +2673,7 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 			for _, t := range targets {
 				ts := int(t - 1)
-				var inv1008Grade Integer
+				restrictionPermille := min(Integer(1000), s.projectedStatusValue(ts, 1008))
 				kept := make([]soloContribution, 0, len(s.active[ts]))
 				for _, c := range s.active[ts] {
 					switch c.effect.StatusType {
@@ -2703,15 +2718,14 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 						ComputeSoloStatusValue(&c.effect, c.unit1)
 						kept = append(kept, c)
 					case 1008:
-						// Status 1008 (strength grade limit down) inverts into strength effect grade increase
-						// of the same grade across all active strength statuses on the target.
-						inv1008Grade += c.effect.Grade
+						// Convert the effective restriction once, after the other weaknesses.
+						continue
 					default:
 						kept = append(kept, c)
 					}
 				}
 				s.active[ts] = kept
-				if inv1008Grade > 0 {
+				if restrictionPermille > 0 {
 					bestIdx := make(map[int32]int)
 					bestRem := make(map[int32]int32)
 					for idx := range s.active[ts] {
@@ -2731,7 +2745,10 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 					slices.Sort(idxs)
 					for _, idx := range idxs {
 						inc := s.active[ts][idx]
-						inc.effect.Grade = inv1008Grade
+						inc.effect.Grade = inc.effect.MaxGrade * restrictionPermille / 1000
+						if inc.effect.Grade == 0 {
+							continue
+						}
 						inc.sourceCard = srcCard
 						inc.sourceSkill = skillIdx
 						ComputeSoloStatusValue(&inc.effect, inc.unit1)
@@ -2750,7 +2767,9 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 				for idx := range s.active[ts] {
 					c := &s.active[ts][idx]
 					if s.master.StrengthSt[c.effect.StatusType] {
-						c.effect.RemainingCharts += int32(pe.amount)
+						if err := extendStatusDuration(&c.effect, pe.amount); err != nil {
+							return nil, 0, false, err
+						}
 					}
 				}
 			}

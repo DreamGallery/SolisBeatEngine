@@ -163,13 +163,6 @@ go test -count=1 ./...
 ## Main Limitations
 
 <details>
-<summary><strong>TODO:</strong> <strong>Implement the remaining skill and photo rules.</strong></summary>
-
-> Card skill rewrites (`RewrittenEfficacyIDs`, `PossessionType == 3`, card `LiveAbilityID`), `PhotoAbility 24` (`AudienceAmountUp`), and some interactions of `PhotoAbility 27..30` remain open. [Rule coverage](docs/scoring-model.md#7-empirical-scope-and-confirmed-limitations)
-
-</details>
-
-<details>
 <summary><strong>TODO:</strong> <strong>Verify the beat rate for legacy song <code>music-hsm-007-gwhs-01</code>.</strong></summary>
 
 > Check the coefficient against a server match for this song before updating the supplement. With the current supplement loaded, `DerivePrestartBeatRatePermille` returns `unsupported Music`. An explicit positive `beat_rate_permille` runs the match with the caller's assumed value.
@@ -205,6 +198,13 @@ go test -count=1 ./...
 </details>
 
 <details>
+<summary><strong>Provisional:</strong> <strong>Photo grade bonuses under the Battle cap.</strong></summary>
+
+> While `Status 1008` is active, a new grade bonus from `PhotoAbility 27/29` uses only the space left below the cap. Excess photo grades stay discarded after the cap expires. [Scoring model](docs/scoring-model.md#stamina--buff-projection)
+
+</details>
+
+<details>
 <summary><strong>Limited evidence:</strong> <strong>Status 15 weakness prevention below <code>1000‰</code>.</strong></summary>
 
 > All 22 examined effect `40` definitions grant grade 10 (`1000‰`). The engine implements the probabilistic branch, but the archive has no recorded weakness application attempt at a lower effective value.
@@ -222,13 +222,6 @@ go test -count=1 ./...
 <summary><strong>Input contract:</strong> <strong>Battle teams and effect 5.</strong></summary>
 
 > Resolved opening attributes and skills for all ten cards suffice to run a 5v5 Battle. If a card's `light_fans`, `middle_fans`, and `heavy_fans` are all zero, effect `5` uses the team's `fan_engage_permil`. An omitted or zero team rate contributes `0‰`.
-
-</details>
-
-<details>
-<summary><strong>Input contract:</strong> <strong>Status 59 strength-effect count cap.</strong></summary>
-
-> Effect `113` requires a positive cap increase in its definition. When scoring effect `9`, the engine returns `unsupported` if `Status 59` is active and no positive increase is available.
 
 </details>
 
