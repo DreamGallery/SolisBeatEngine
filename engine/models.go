@@ -267,9 +267,10 @@ func (v *UserStaff) UnmarshalJSON(data []byte) error {
 }
 
 type UserPhoto struct {
-	PhotoID   string             `json:"photoId"`
-	Abilities []UserPhotoAbility `json:"abilities"`
-	fields    fieldSet
+	PhotoID      string             `json:"photoId"`
+	CharacterIDs []string           `json:"characterIds,omitempty"` // Empty allows any wearer.
+	Abilities    []UserPhotoAbility `json:"abilities"`
+	fields       fieldSet
 }
 
 func (v *UserPhoto) UnmarshalJSON(data []byte) error {

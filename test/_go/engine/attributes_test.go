@@ -172,6 +172,58 @@ func TestPhotoConditionsUseSourceCardAndExplicitLiveType(t *testing.T) {
 	}
 }
 
+func TestPhotoEquipmentUsesCharacterIDs(t *testing.T) {
+	account, master, _ := syntheticDeck(t)
+	options := BuildOptions{LiveType: 1}
+	baseline, err := BuildDeckAttributes(account, master, 42, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		allowed []string
+		valid   bool
+	}{
+		{"legacy photo without a list", nil, true},
+		{"unrestricted photo", []string{}, true},
+		{"matching character", []string{"ch1"}, true},
+		{"wearer is second in list", []string{"ch2", "ch1"}, true},
+		{"other character in the deck", []string{"ch2"}, false},
+		{"card ID instead of character ID", []string{"c1"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			original := account.Photos[0]
+			row := map[string]any{"photoId": original.PhotoID, "abilities": original.Abilities}
+			if tc.allowed != nil {
+				row["characterIds"] = tc.allowed
+			}
+			raw, err := json.Marshal(row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var photo UserPhoto
+			if err := json.Unmarshal(raw, &photo); err != nil {
+				t.Fatal(err)
+			}
+			input := account
+			input.Photos = []UserPhoto{photo}
+			got, err := BuildDeckAttributes(input, master, 42, options)
+			if !tc.valid {
+				if !IsInvalidInput(err) {
+					t.Fatalf("expected InvalidInput for this wearer, got %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, baseline) {
+				t.Fatal("eligible photo changed deck attributes or bonuses")
+			}
+		})
+	}
+}
+
 func TestPhotoTargetIndices(t *testing.T) {
 	for _, c := range []struct {
 		source, kind int64

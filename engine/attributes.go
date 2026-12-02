@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 )
@@ -514,7 +515,7 @@ func photoBonuses(positions []DeckPosition, cards map[string]UserCard, photos ma
 		if err != nil {
 			return nil, nil, err
 		}
-		if err := requireFields(cardDefinition.fields, "type"); err != nil {
+		if err := requireFields(cardDefinition.fields, "characterId", "type"); err != nil {
 			return nil, nil, err
 		}
 		for i, id := range p.PhotoIDs {
@@ -527,6 +528,9 @@ func photoBonuses(positions []DeckPosition, cards map[string]UserCard, photos ma
 			photo, ok := photos[id]
 			if !ok {
 				return nil, nil, invalid("UserPhoto", "equipped photo is missing")
+			}
+			if len(photo.CharacterIDs) != 0 && !slices.Contains(photo.CharacterIDs, cardDefinition.CharacterID) {
+				return nil, nil, invalid("UserPhoto", "character-restricted photo equipped on mismatched character")
 			}
 			if err := requireFields(photo.fields, "abilities"); err != nil {
 				return nil, nil, err

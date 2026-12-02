@@ -3,7 +3,7 @@ package engine
 // CoreModelVersion identifies the public SolisBeatEngine Go core schema.
 const CoreModelVersion = "solis-beat-engine-core-v1"
 
-const coreEngineTreeSHA256 = "fd6dc33ce448d3b9c87509ecd4a7bf8ee8d6f8f0ae291ec3ba6be7510e035171"
+const coreEngineTreeSHA256 = "731c3d6aee8ad502b315c07d08dcbcc5f8ba89d8d084585e5518bcb755dbd11f"
 
 // CoreEngineTreeSHA256 returns the canonical SHA-256 over the sorted public
 // core scoring Go source files in engine/ (excluding this manifest and tests).
@@ -15,14 +15,14 @@ func CoreEngineTreeSHA256() string {
 // core engine source files without embedding raw Go source code into binaries.
 func CoreModelSourceSHA256() map[string]string {
 	return map[string]string{
-		"engine/attributes.go": "86763c161571222faba59934651b2c5faeac910cf07cdb7bf44aa70c8ccdfd71",
+		"engine/attributes.go": "757d8b8e94d9cb73e0076ac7f63cd87c4dc5325d0569bd53a539bfb482f67694",
 		"engine/audience.go": "e2cf2f9416ca795118d5e9ccb89cfad18ece47d2d5ad1c2e7a2749890be8a5b4",
 		"engine/battle_engine.go": "4ceb0b56fc33979c268fab3c364f9ee1bc488467e8db36538ce5bf9bf8a5291c",
 		"engine/client_skill_rate.go": "46ba641ff8963048614c6035bbff2ecbbec8250bd3230ed5154088d3c88497a0",
 		"engine/company.go": "1e44994bca196f114bbaf7f1bac1ee23e26e15ce040b835a669f7b9ef299c5b7",
 		"engine/errors.go": "44a329204592becf61ee00067ac14756f6106ea4ebd0a1bf5ce46d2c7ca240ec",
 		"engine/master_types.go": "8043ba63f1ce3c8eac94679b70e1e7125cea0ea1a324114f7b468ea6b7791c55",
-		"engine/models.go": "4837b8bf63d49b896f11dc81200f4b0896b1ffaa94119a8f5e98a8e1b8197de8",
+		"engine/models.go": "9e51f1641bba24cd1a032e21fc164f93a401508f173af267f2487a88afbfd617",
 		"engine/parameters.go": "7df016a73edd328872f675cce40106a121fd6c32f94a6961a24090f6559823fb",
 		"engine/score_math.go": "3261709dcd1afdf7a9c70d9e3e886da49fa0a4b0b7ff41dc52330a8769ca340c",
 		"engine/solo_engine.go": "5ce3b6c3f3318c4ffdc825a7c779743a7b2bbe64279bb665e79c087c44848f94",
