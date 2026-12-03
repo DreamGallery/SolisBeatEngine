@@ -413,7 +413,7 @@ func validateSoloTarget(target openingTarget) error {
 
 // selectSoloTargetSlots evaluates any MasterDB SkillTarget in Solo or Battle context.
 // Ties on ranked attributes break deterministically by slot index ascending.
-func selectSoloTargetSlots(target openingTarget, effType Integer, actorSlot int, ctx SoloTriggerContext, state *soloLiveState, triggerMatchedSlots []int32) []int32 {
+func selectSoloTargetSlots(target openingTarget, actorSlot int, ctx SoloTriggerContext, state *soloLiveState, triggerMatchedSlots []int32) []int32 {
 	allyBase := teamRange(ctx.ActorTeam)
 	oppBase := teamRange(1 - ctx.ActorTeam)
 	if target.IsOpponent {
@@ -458,25 +458,6 @@ func selectSoloTargetSlots(target openingTarget, effType Integer, actorSlot int,
 			out = pickMatchingSlotsInRange(oppBase, 5, count, func(s int) bool {
 				return soloStaminaRatio(state.cards[s].Stamina, state.maxStamina[s], Integer(pct), false)
 			})
-		}
-		// Cover (Status 26 / eff 75) redirects each non-AoE opponent-targeted weakness hit
-		// (Setting.skillEfficacyTypeWeaknessDownList ∪ skillEfficacyTypeWeaknessOtherList)
-		// to the covering opponent card(s). Multi-target skills apply once per covered original target.
-		coverEligible := effType != 0 && (len(state.master.WeaknessEff) == 0 || state.master.WeaknessEff[int32(effType)])
-		if len(out) > 0 && target.Type != 24 && coverEligible {
-			var cover []int32
-			for s := oppBase; s < oppBase+5; s++ {
-				if state.hasProjectedStatus(s, 26) {
-					cover = append(cover, int32(s+1))
-				}
-			}
-			if len(cover) > 0 {
-				redirected := make([]int32, 0, len(out)*len(cover))
-				for range out {
-					redirected = append(redirected, cover...)
-				}
-				return redirected
-			}
 		}
 		return out
 	}

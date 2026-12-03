@@ -8,11 +8,11 @@ SolisBeatEngine 是面向《IDOLY PRIDE アイドリープライド》单人 Liv
 
 ## 核心能力
 
-- **开场属性与候选观众**：依据赛前账户快照和 MasterDB 计算逐卡 Dance/Vocal/Visual/体力/精神/技巧、静态得分/暴击/固定值加成、开场技能冷却缩减及加权候选观众（`BuildDeckAttributes`、`BuildAudienceCandidates`、`BuildSoloAudienceCandidates`）。
+- **开场属性与候选观众**：`BuildDeckAttributes` 和 `BuildSoloCardInputs` 解析逐卡声乐、舞蹈、视觉、体力、精神、技巧、静态得分与暴击加成、固定加分及开场技能冷却缩减。`BuildAudienceCandidates` 用三档粉丝数加权核对快照中的候选观众数。`BuildSoloAudienceCandidates` 直接读取普通角色的 `audienceCandidateAmount`，特殊角色则使用普通角色各档粉丝数的均值计算。
 - **单人 Live 模拟（5 卡）**逐拍结算 `pre_main` 被动与关卡 LiveBonus、普通拍（含节拍增益及其体力消耗）或 A/SP 技能及 `before_critical` 被动。拍末更新体力、冷却和状态时长，再结算 `post_main` 被动（`EvaluateSoloLive`）。
-- **5v5 Live 对战模拟（10 卡）**结算轨道抢位（`battleClashPower`）、对手 A 技后触发的被动（`after_opp_active`），以及属性降低反射、掩护（`Status 26`）、弱化防止（`Status 15`）和强化上限压制（`Status 1008`）。每卡的开场计分观众以关卡容量的十分之一向下取整为上限，随后按集目和隐身重分配双方 10 张卡的观众（`SimulateBattleLive`）。
+- **5v5 Live 对战模拟（10 卡）**结算轨道抢位（`battleClashPower`）、对手 A 技后触发的被动（`after_opp_active`），以及属性降低反射、掩护（`Status 26`）、弱化防止（`Status 15`）和强化上限压制（`Status 1008`）。关卡容量为正时，每卡的开场计分观众以容量的十分之一向下取整为上限，随后按集目和隐身重分配双方 10 张卡的观众（`SimulateBattleLive`）。
 - **自主模拟与条件回放**：
-  - **自主模拟**按 `int64` 种子抽取 A/SP 发动、Beat/A/SP 暴击、卡面与写真被动发动，以及各效果的 `950..1050‰` 得分浮动。两个单场 CLI 命令和 HTTP 服务均支持自主模拟。并行蒙特卡洛命令 `solo-monte-carlo`、`battle-monte-carlo` 要求决策表为空，可省略 `decisions` 或传入 `{}`、`null`。
+  - **自主模拟**按 `int64` 种子抽取 A/SP 发动、Beat/A/SP 暴击、卡面与写真被动发动。每张卡的普通拍、技能的每个得分效果、状态 `23` 的被动追加得分各自抽取 `950..1050‰` 的倍率。两个单场 CLI 命令和 HTTP 服务均支持自主模拟。并行蒙特卡洛命令 `solo-monte-carlo`、`battle-monte-carlo` 要求决策表为空，可省略 `decisions` 或传入 `{}`、`null`。
   - **条件回放**按给定的逐拍决策复算发动、暴击、抢位和得分浮动。单场 CLI 命令 `solo-simulate`、`battle-simulate` 读取输入中的 `decisions`。直接调用 Go 函数 `EvaluateSoloLive`、`SimulateBattleLive` 时，设置输入结构体的 `Decisions` 字段即可。两个单场 CLI 命令均可用 `--include-draw-spectrum` 列出从 `950‰` 到 `1050‰` 的 101 个浮动值各自对应的得分。
 - **客户端赛前技能成功率预览**使用 `solis-score client-skill-rate`，输入精神、精神门槛、压力权重、已分配的观众数和容量。JSON 中的上座率为 `estimate.occupation_rate`，技能成功率为 `estimate.skill_success_rate`。`estimate` 还包含规则版本、适用范围和 `server_equivalence_verified`（当前为 `false`）。外层对象包含格式版本，以及输入和模型源码的 SHA-256 摘要。效果 `5` 的逐卡核心粉丝率由 Go 函数 `engine.ClientCoreFanRatePermille` 单独提供，参数为该卡对应的三档粉丝数。
 
@@ -24,7 +24,7 @@ SolisBeatEngine 是面向《IDOLY PRIDE アイドリープライド》单人 Liv
 
 ### MasterDB JSON 目录（`--master-dir`）
 
-单人和对战的四个模拟命令都需要 `--master-dir`。`solo-simulate` 和 `solo-monte-carlo` 还需要用 `--account` 指定赛前账户快照，用 `--deck` 指定正数编队编号。两个对战命令可直接读取双方十张卡的开场属性与技能，也可以用这两个账户参数解析己方五张卡，并从对战输入中读取对手五张卡。
+四个模拟命令都需要 `--master-dir`。两个单人命令还需要用 `--account` 指定赛前账户快照，用 `--deck` 指定正数编队编号。使用这两个账户参数时，快照用于解析己方开场属性。己方技能另由 `card_skills` 提供，`card_index` 1–5 各需一份 `skills` 列表。对战从 `cards` 读取 6–10 号对手卡。未使用账户快照时，对战从 `cards` 读取双方十张已解析的卡。
 
 | 用途 | 必需表 | 可选表（存在时加载） |
 |---|---|---|
@@ -48,12 +48,12 @@ HTTP 服务（`solis-live-service`）从每次请求正文的 `master` 字段读
 
 ### 外部版本化补充参数
 
-客户端 MasterDB 缺失的两项服务端参数通过仓库附带的 JSON 文件加载：
+引擎可通过两份 JSON 补充表读取客户端 MasterDB 缺失的参数。
 
 - **曲目拍分系数**（`--music-supplement`）记录了 13 首 2023 年 3 月前曲目的 `beat_rate_permille` 覆盖值，以及 1 首自动推导时须拒算的未验证曲目（`music-hsm-007-gwhs-01`）。其余曲目按标准 `-001` 谱面的 Beat 数推导，缺少标准谱时使用当前谱面。[曲目补充表](data/supplements/music_beat_rate_supplement.json)
 
   输入省略 `beat_rate_permille` 时，单人 CLI 一律需要 `--music-supplement`，对战 CLI 在关卡的 `musicId` 非空时需要它。对战 CLI 从内联 `quest` 读取该字段，省略 `quest` 时按 `quest_id` 从 MasterDB 查找关卡。如果 `musicId` 为空且当前谱面有 Beat，自动推导的系数为 `8000 / 当前谱面 Beat 数` 的整数商。
-- [data/supplements/quest_critical_threshold_supplement.json](data/supplements/quest_critical_threshold_supplement.json)（CLI 使用 `--quest-critical-supplement`，HTTP 服务使用 `--critical-supplement`）：包含 `551` 个高楼层爬塔关卡的校准暴击门槛 `T_crit`；其余关卡默认采用 `min(Quest.mentalThreshold, 3150)`。
+- **暴击门槛（`T_crit`）**：输入中的正数 `critical_threshold` 优先于补充表中 551 个爬塔关卡的门槛（CLI 使用 `--quest-critical-supplement`，HTTP 服务使用 `--critical-supplement`）。若两者均未提供当前关卡的门槛，`Quest.mentalThreshold` 为正时取 `min(Quest.mentalThreshold, 3150)`，否则按技巧计算暴击率。[暴击门槛补充表](data/supplements/quest_critical_threshold_supplement.json)
 
 ## 构建
 
@@ -93,7 +93,7 @@ go build -trimpath -o ./bin/solis-live-service ./cmd/solis-live-service
   --count 200 --seed-start 1 --output ./battle-mc.json
 ```
 
-单人模拟（`solo-simulate`、`solo-monte-carlo`）与辅助子命令（`attributes`、`audience-candidates`、`client-skill-rate`、`score-model-identity`）沿用相同参数约定，运行 `./bin/solis-score --help` 查看完整用法。
+单人模拟（`solo-simulate`、`solo-monte-carlo`）与辅助子命令（`attributes`、`audience-candidates`、`client-skill-rate`、`score-model-identity`）沿用相同参数约定。`./bin/solis-score --help` 列出子命令，`./bin/solis-score battle-simulate --help` 列出单场对战的参数。
 
 ### 2. HTTP 服务示例（`solis-live-service`）
 
@@ -163,7 +163,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>TODO:</strong> <strong>核实历史曲目 <code>music-hsm-007-gwhs-01</code> 的拍分系数。</strong></summary>
 
-> 用该曲目的原服对局验证系数后更新补充表。加载现有补充表时，`DerivePrestartBeatRatePermille` 返回 `unsupported Music`。显式传入正数 `beat_rate_permille` 可按调用方假设运行。
+> 用该曲目的原服对局验证系数后更新补充表。加载现有补充表时，`DerivePrestartBeatRatePermille` 返回规则名为 `Music` 的 `*engine.UnsupportedRule` 错误。显式传入正数 `beat_rate_permille` 可按调用方假设运行。
 
 </details>
 
@@ -191,14 +191,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>暂定规则：</strong> <strong>反射与弱化防止的结算顺序。</strong></summary>
 
-> 当目标同时持有反射（状态 56）和弱化防止（状态 15）时，引擎先结算反射。这一顺序仍需用两种状态同时生效时的原服战报验证。
-
-</details>
-
-<details>
-<summary><strong>暂定规则：</strong> <strong>对战阶数上限生效时的写真增阶。</strong></summary>
-
-> `Status 1008` 生效期间，写真（`PhotoAbility 27/29`）新加的阶数以当时的剩余空间为限。上限解除后，只保留实际加上的阶数。[算法说明](docs/scoring-model.md#stamina--buff-projection)
+> 对方卡直接施加舞蹈、声乐或视觉降低时，目标的 `Status 56` 有效值为正就会优先反射。目标同时持有反射和弱化防止（`Status 15`）时的顺序仍需原服对战验证。
 
 </details>
 
@@ -229,3 +222,7 @@ go test -count=1 ./...
 > 对战 CLI（`battle-simulate`、`battle-monte-carlo`）要求 `total_audience_amount > 0`，输入零时退出码为 `1`。Go 对战入口 `SimulateBattleLive` 和 HTTP 对战入口将零替换为 `quest.MaxCapacity`。单人 CLI、Go（`EvaluateSoloLive`）和 HTTP 均保留零，此时 `checkMainSkillProbability` 跳过上座率折减。单人和对战均拒绝负数，对应 CLI 退出码 `1`、Go 错误 `InvalidInput` 和 HTTP `422`。[单人上座率规则](docs/scoring-model.md#21-client-pre-live-preview-vs-runtime-asp-activation)
 
 </details>
+
+## 许可证
+
+**GNU Affero General Public License v3.0。见 [LICENSE](LICENSE)。**

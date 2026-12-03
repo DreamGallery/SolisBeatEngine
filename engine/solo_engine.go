@@ -325,7 +325,6 @@ type soloContribution struct {
 	sourceSkill   int32
 	mech          soloStatusMechanism
 	heldCategory  int     // 0=active, 1=beforeA, 2=beforeSP
-	appliedCapMax int32   // Nonzero when capped at application time by status 1008
 	capDelta      Integer // Parsed limit increase for limit-raising statuses (e.g. eff 113 / status 59)
 }
 
@@ -1226,19 +1225,25 @@ func (s *soloLiveState) hasAnyStatusInSet(slot int, set map[int32]bool) bool {
 	return false
 }
 
-// Only an opposing card's attribute reduction can reflect. The original caster
-// still owns the skill detail and status reason after reflection.
-func (s *soloLiveState) attributeDownRecipient(caster, target int) (int, error) {
-	if caster < 0 || caster/5 == target/5 {
-		return target, nil
+// Card indexes on each team are already ordered by lane priority (center first).
+func (s *soloLiveState) coverRecipient(target int) int {
+	base := target / 5 * 5
+	for ally := base; ally < base+5; ally++ {
+		if ally != target && s.hasProjectedStatus(ally, 26) {
+			return ally
+		}
 	}
-	if s.projectedStatusValue(target, 56) == 0 {
-		return target, nil
+	return target
+}
+
+// Resolve one direct weakening hit. Reflection terminates the route at its caster.
+func (s *soloLiveState) weaknessRecipient(caster, target int, statusType int32) (int, bool) {
+	if s.master.WeaknessDownSt[statusType] && caster >= 0 && caster/5 != target/5 && s.projectedStatusValue(target, 56) > 0 {
+		return caster, true
 	}
-	if s.projectedStatusValue(caster, 56) > 0 {
-		return 0, unsupported("SkillEfficacy 108", "an opposing attribute-down caster with reflection is outside the current MasterDB loadouts")
-	}
-	return caster, nil
+	target = s.coverRecipient(target)
+	guard := s.projectedStatusValue(target, 15)
+	return target, guard <= 0 || (guard < 1000 && Integer(s.rng.Intn(1000)) >= guard)
 }
 
 func (s *soloLiveState) projectedStatusGrade(slot int, statusType int32) Integer {
@@ -1259,126 +1264,101 @@ func (s *soloLiveState) projectedStatusValue(slot int, statusType int32) Integer
 	return 0
 }
 
-func (s *soloLiveState) projectEffects(slot int) []OpeningStatusEffect {
-	entries := s.active[slot]
-	if len(entries) == 0 {
-		return []OpeningStatusEffect{}
+// Reductions share the lifetime of a strength source. Sum grants before debits
+// so stored grades can exceed an effective cap and never project below zero.
+func rawStatusGrades(entries []soloContribution) map[int32]Integer {
+	grades := make(map[int32]Integer, len(entries))
+	for _, c := range entries {
+		if c.effect.Grade > 0 {
+			st := c.effect.StatusType
+			grades[st] = addStrengthModifier(grades[st], c.effect.Grade)
+		}
 	}
-	capReleaseBySrc := make(map[int32]Integer)
+	for _, c := range entries {
+		if c.effect.Grade < 0 {
+			st := c.effect.StatusType
+			grades[st] = max(0, grades[st]+c.effect.Grade)
+		}
+	}
+	return grades
+}
+
+// capReleaseGrades reads all release grants before restriction is applied to either row.
+func capReleaseGrades(entries []soloContribution, current map[int32]Integer) map[int32]Integer {
 	capReleaseMax := make(map[int32]Integer)
 	capTargetBySrc := make(map[int32]int32)
 	for _, entry := range entries {
 		if entry.mech.capTarget != 0 {
 			srcSt := entry.effect.StatusType
 			capTargetBySrc[srcSt] = entry.mech.capTarget
-			capReleaseBySrc[srcSt] += entry.effect.Grade
 			if entry.effect.MaxGrade > capReleaseMax[srcSt] {
 				capReleaseMax[srcSt] = entry.effect.MaxGrade
 			}
 		}
 	}
 	capReleaseGrade := make(map[int32]Integer)
-	for srcSt, sumG := range capReleaseBySrc {
+	for srcSt, target := range capTargetBySrc {
+		sumG := current[srcSt]
 		if maxG := capReleaseMax[srcSt]; maxG > 0 && sumG > maxG {
 			sumG = maxG
 		}
-		capReleaseGrade[capTargetBySrc[srcSt]] += sumG
+		capReleaseGrade[target] = addStrengthModifier(capReleaseGrade[target], sumG)
 	}
+	return capReleaseGrade
+}
+
+func releasedGradeCap(effect OpeningStatusEffect, extra Integer) Integer {
+	if extra > 0 && effect.LimitBreakMaxGrade > effect.MaxGrade {
+		return min(addStrengthModifier(effect.MaxGrade, extra), effect.LimitBreakMaxGrade)
+	}
+	return effect.MaxGrade
+}
+
+func (s *soloLiveState) projectEffects(slot int) []OpeningStatusEffect {
+	entries := s.active[slot]
+	if len(entries) == 0 {
+		return []OpeningStatusEffect{}
+	}
+	current := rawStatusGrades(entries)
+	capReleaseGrade := capReleaseGrades(entries, current)
 	rows := make([]OpeningStatusEffect, 0, len(entries))
 	pos := make(map[int32]int, len(entries))
-	uncappedGrade := make(map[int32]Integer, len(entries))
-	cappedLimit := make(map[int32]Integer, len(entries))
+	units := make(map[int32]Integer, len(entries))
 	for _, entry := range entries {
 		st := entry.effect.StatusType
-		idx := pos[st] - 1
-		if idx < 0 {
+		idx, found := pos[st]
+		if !found {
+			idx = len(rows)
+			pos[st] = idx
 			row := entry.effect
-			if entry.appliedCapMax > 0 {
-				if lim, exists := cappedLimit[st]; !exists || Integer(entry.appliedCapMax) < lim {
-					cappedLimit[st] = Integer(entry.appliedCapMax)
-				}
-			} else {
-				uncappedGrade[st] += entry.effect.Grade
-			}
-			capG := row.MaxGrade
-			if relG := capReleaseGrade[st]; relG > 0 && row.LimitBreakMaxGrade > capG {
-				capG += relG
-				if capG > row.LimitBreakMaxGrade {
-					capG = row.LimitBreakMaxGrade
-				}
-			}
-			if lim, exists := cappedLimit[st]; exists && uncappedGrade[st] == 0 {
-				if capG == 0 || lim < capG {
-					capG = lim
-				}
-			} else if lim, exists := cappedLimit[st]; exists && uncappedGrade[st] > 0 && (capG == 0 || lim < capG) {
-				if row.Grade > uncappedGrade[st] && row.Grade > lim {
-					row.Grade = max(uncappedGrade[st], lim)
-				}
-			}
-			if capG > 0 && row.Grade > capG {
-				row.Grade = capG
-			}
-			ComputeSoloStatusValue(&row, entry.unit1)
-			row.StatusReasons = []OpeningStatusReason{{CardIndex: entry.sourceCard, SkillIndex: entry.sourceSkill}}
+			row.StatusReasons = nil
 			rows = append(rows, row)
-			pos[st] = len(rows)
-			continue
+			units[st] = entry.unit1
+		} else {
+			row := &rows[idx]
+			row.LimitBreakMaxGrade = max(row.LimitBreakMaxGrade, entry.effect.LimitBreakMaxGrade)
 		}
 		row := &rows[idx]
-		if entry.appliedCapMax > 0 {
-			if lim, exists := cappedLimit[st]; !exists || Integer(entry.appliedCapMax) < lim {
-				cappedLimit[st] = Integer(entry.appliedCapMax)
-			}
-		} else {
-			uncappedGrade[st] += entry.effect.Grade
-		}
-		capG := row.MaxGrade
-		if relG := capReleaseGrade[st]; relG > 0 && row.LimitBreakMaxGrade > capG {
-			capG += relG
-			if capG > row.LimitBreakMaxGrade {
-				capG = row.LimitBreakMaxGrade
-			}
-		}
-		newG := row.Grade + entry.effect.Grade
-		if capG > 0 && newG > capG {
-			newG = capG
-		}
-		if lim, exists := cappedLimit[st]; exists && entry.appliedCapMax > 0 {
-			allowed := max(uncappedGrade[st], lim)
-			if newG > allowed {
-				newG = allowed
-			}
-		}
-		if entry.effect.LimitBreakMaxGrade > row.LimitBreakMaxGrade {
-			row.LimitBreakMaxGrade = entry.effect.LimitBreakMaxGrade
-		}
-		row.Grade = newG
-		ComputeSoloStatusValue(row, entry.unit1)
 		row.StatusReasons = append(row.StatusReasons, OpeningStatusReason{CardIndex: entry.sourceCard, SkillIndex: entry.sourceSkill})
 	}
-	// Apply active Status 1008 (Battle strength grade limit) retroactively across all active strength statuses.
-	if s.isBattle {
-		if idx1008 := pos[1008]; idx1008 > 0 {
-			limVal := rows[idx1008-1].Value
-			if limVal > 0 {
-				for i := range rows {
-					st := rows[i].StatusType
-					if s.master.StrengthSt[st] && rows[i].MaxGrade > 0 {
-						limCap := battleStrengthGradeCap(rows[i].MaxGrade, limVal)
-						if rows[i].Grade > limCap {
-							rows[i].Grade = limCap
-							unit1 := Integer(0)
-							for _, entry := range entries {
-								if entry.effect.StatusType == st {
-									unit1 = entry.unit1
-									break
-								}
-							}
-							ComputeSoloStatusValue(&rows[i], unit1)
-						}
-					}
-				}
+	// Project the sum of the live sources; a cap never changes their stored grades.
+	for i := range rows {
+		row := &rows[i]
+		row.Grade = current[row.StatusType]
+		cap := releasedGradeCap(*row, capReleaseGrade[row.StatusType])
+		if cap > 0 {
+			row.Grade = min(row.Grade, cap)
+		}
+		ComputeSoloStatusValue(row, units[row.StatusType])
+	}
+	if idx, found := pos[1008]; s.isBattle && found && rows[idx].Value > 0 {
+		restriction := rows[idx].Value
+		for i := range rows {
+			row := &rows[i]
+			if s.master.StrengthSt[row.StatusType] && row.MaxGrade > 0 {
+				maximum := releasedGradeCap(*row, capReleaseGrade[row.StatusType])
+				row.Grade = min(row.Grade, ceilGradePermille(maximum, 1000-min(Integer(1000), restriction)))
+				ComputeSoloStatusValue(row, units[row.StatusType])
 			}
 		}
 	}
@@ -1391,9 +1371,9 @@ func (s *soloLiveState) projectEffects(slot int) []OpeningStatusEffect {
 	}
 	for ampIdx, ampRow := range rows {
 		if tgtSt := ampTargets[ampRow.StatusType]; tgtSt != 0 {
-			if tgtIdx := pos[tgtSt]; tgtIdx > 0 && tgtIdx-1 != ampIdx {
-				rows[tgtIdx-1].Value += ampRow.Value
-				rows[tgtIdx-1].Value2 += ampRow.Value2
+			if tgtIdx, found := pos[tgtSt]; found && tgtIdx != ampIdx {
+				rows[tgtIdx].Value += ampRow.Value
+				rows[tgtIdx].Value2 += ampRow.Value2
 			}
 		}
 	}
@@ -1711,6 +1691,15 @@ func (s *soloLiveState) comboFactor(slot int) Integer {
 	return best
 }
 
+func reduceSkillCooldowns(skills []soloSkillRuntime, beats Integer) {
+	for i := range skills {
+		status := &skills[i].status
+		if status.CoolTime > 0 {
+			status.CoolTime = max(0, status.CoolTime-beats)
+		}
+	}
+}
+
 func (s *soloLiveState) skillCooldownDuration(slot int, sk *soloSkillRuntime) Integer {
 	ct := sk.level.CoolTime
 	if slot >= 0 && slot < len(s.cards) && sk.status.SkillIndex >= 1 && sk.status.SkillIndex <= 3 {
@@ -1728,8 +1717,10 @@ const (
 	soloTrigFilterOnlyBeforeCrit
 )
 
-func battleStrengthGradeCap(maxGrade, restrictionPermille Integer) Integer {
-	return maxGrade * max(0, 1000-restrictionPermille) / 1000
+// Both inputs are nonnegative and rate is at most 1000. Splitting at 1000
+// keeps the intermediate product in range even for a large supplied maximum.
+func ceilGradePermille(maximum, rate Integer) Integer {
+	return maximum/1000*rate + (maximum%1000*rate+999)/1000
 }
 
 func extendStatusDuration(effect *OpeningStatusEffect, extra Integer) error {
@@ -1743,18 +1734,6 @@ func extendStatusDuration(effect *OpeningStatusEffect, extra Integer) error {
 // Strength modifiers are nonnegative, including those supplied through the Go and JSON inputs.
 func addStrengthModifier(value, bonus Integer) Integer {
 	return value + min(bonus, math.MaxInt64-value)
-}
-
-func (s *soloLiveState) photoGradeAtGrant(slot int, effect OpeningStatusEffect, bonus Integer) Integer {
-	if s.isBattle && effect.MaxGrade > 0 {
-		if restriction := s.projectedStatusValue(slot, 1008); restriction > 0 {
-			// Skill grades still recover when 1008 ends. Only the new photo bonus
-			// uses the room left after existing grades and this skill's base grant.
-			room := battleStrengthGradeCap(effect.MaxGrade, restriction) - s.projectedStatusGrade(slot, effect.StatusType)
-			bonus = min(bonus, max(0, room-effect.Grade))
-		}
-	}
-	return addStrengthModifier(effect.Grade, bonus)
 }
 
 func (s *soloLiveState) strengthModifiersFor(slot int, effectType int64, statusType int32) Integer {
@@ -2457,11 +2436,10 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 	for ai := range s.active {
 		preSkillActive[ai] = slices.Clone(s.active[ai])
 	}
-	var curEffType Integer
 	selectTargets := func(tgt openingTarget, trig []int32) []int32 {
 		curCards, curActive := s.cards, s.active
 		s.cards, s.active = preSkillCards, preSkillActive
-		targets := selectSoloTargetSlots(tgt, curEffType, slot, ctx, s, trig)
+		targets := selectSoloTargetSlots(tgt, slot, ctx, s, trig)
 		s.cards, s.active = curCards, curActive
 		return targets
 	}
@@ -2502,7 +2480,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 
 	for _, i := range execOrder {
 		pe := parsed[i]
-		curEffType = pe.efficacy.Type
 		det := level.Details[i]
 		if det.TriggerID != "" {
 			tr, ok := s.master.Triggers[det.TriggerID]
@@ -2517,6 +2494,19 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 		}
 
 		dr := SoloDetailResult{EfficacyIndex: int32(i + 1), EfficacyType: pe.efficacy.Type, EffectiveChartCount: pe.duration}
+		var targets []int32
+		if pe.hasTarget && pe.category != soloCatScore && pe.category != soloCatOpponentNoop {
+			targets = selectTargets(pe.target, ctx.TriggeredSlots)
+		}
+		// These instant hits can be covered. Bind every recipient before an erase
+		// can remove Cover. Keep repeated recipients for individual applications.
+		switch pe.category {
+		case soloCatStaminaConsume, soloCatEraseStatus, soloCatEraseAllStrength, soloCatCooldownIncrease:
+			targets = slices.Clone(targets)
+			for j, original := range targets {
+				targets[j] = int32(s.coverRecipient(int(original)-1) + 1)
+			}
+		}
 		switch pe.category {
 		case soloCatScore:
 			detDraw, hasDetDraw := draw, hasDraw
@@ -2561,29 +2551,18 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			continue
 
 		case soloCatStatus:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.StatusType = pe.mech.statusType
 			affGrade := s.strengthModifiersFor(slot, 29, pe.mech.statusType)
 			affCount := s.strengthModifiersFor(slot, 30, pe.mech.statusType)
 			appliedTargets := make([]int32, 0, len(targets))
 			for _, target := range targets {
-				initialSlot := int(target - 1)
-				ts := initialSlot
-				if s.master.WeaknessDownSt[pe.mech.statusType] {
-					recipient, err := s.attributeDownRecipient(slot, initialSlot)
-					if err != nil {
-						return nil, 0, false, err
+				ts := int(target - 1)
+				if s.master.WeaknessSt[pe.mech.statusType] {
+					recipient, applied := s.weaknessRecipient(slot, ts, pe.mech.statusType)
+					if !applied {
+						continue
 					}
 					ts = recipient
-				}
-				// Reflection takes priority on the incoming target. Only a direct
-				// hit reaches that target's weakness-prevention roll.
-				if ts == initialSlot && s.master.WeaknessSt[pe.mech.statusType] {
-					if wpVal := s.projectedStatusValue(ts, 15); wpVal > 0 {
-						if wpVal >= 1000 || Integer(s.rng.Intn(1000)) < wpVal {
-							continue
-						}
-					}
 				}
 				recipientCard := int32(ts + 1)
 				if !slices.Contains(appliedTargets, recipientCard) {
@@ -2603,7 +2582,7 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 					return nil, 0, false, err
 				}
 				if totalGradeDelta > 0 && ef.Grade > 0 && pe.mech.unit1 > 0 && pe.mech.ampTarget == 0 && pe.mech.capTarget == 0 {
-					ef.Grade = s.photoGradeAtGrant(ts, ef, totalGradeDelta)
+					ef.Grade = addStrengthModifier(ef.Grade, totalGradeDelta)
 				}
 				ComputeSoloStatusValue(&ef, pe.mech.unit1)
 				srcCard := int32(slot + 1)
@@ -2620,7 +2599,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			dr.TargetSlots = appliedTargets
 
 		case soloCatFixedRecovery, soloCatRatioRecovery:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			w := s.quest.StaminaRecoveryWeightPermil
 			var lastReq Integer
@@ -2654,7 +2632,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatWeaknessRecovery:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			for _, t := range targets {
 				ts := int(t - 1)
@@ -2665,15 +2642,15 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatWeaknessInversion:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			srcCard := int32(slot + 1)
 			if slot < 0 {
 				srcCard = int32(999 + ctx.ActorTeam)
 			}
-			for _, t := range targets {
+			for _, t := range dr.TargetSlots {
 				ts := int(t - 1)
-				restrictionPermille := min(Integer(1000), s.projectedStatusValue(ts, 1008))
+				var restrictions []soloContribution
+				var lockRemaining int32
 				kept := make([]soloContribution, 0, len(s.active[ts]))
 				for _, c := range s.active[ts] {
 					switch c.effect.StatusType {
@@ -2684,24 +2661,15 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 						c.sourceCard = srcCard
 						c.sourceSkill = skillIdx
 						kept = append(kept, c)
+					case 1004:
+						// The holder has one A/SP lock until its last source expires.
+						lockRemaining = max(lockRemaining, c.effect.RemainingCharts)
 					case 1005:
 						c.effect.StatusType = 9
 						c.effect.SkillEfficacyType = 11
 						c.effect.MaxGrade, c.effect.LimitBreakMaxGrade = 20, 0
 						c.sourceCard = srcCard
 						c.sourceSkill = skillIdx
-						kept = append(kept, c)
-					case 1006:
-						c.effect.StatusType = 11
-						c.effect.SkillEfficacyType = 21
-						c.effect.MaxGrade, c.effect.LimitBreakMaxGrade = 10, 20
-						if meta, ok := soloMechByStatus[11]; ok {
-							c.unit1 = meta.mech.unit1
-							c.mech = meta.mech
-						}
-						c.sourceCard = srcCard
-						c.sourceSkill = skillIdx
-						ComputeSoloStatusValue(&c.effect, c.unit1)
 						kept = append(kept, c)
 					case 1007:
 						c.effect.StatusType = 24
@@ -2718,48 +2686,29 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 						ComputeSoloStatusValue(&c.effect, c.unit1)
 						kept = append(kept, c)
 					case 1008:
-						// Convert the effective restriction once, after the other weaknesses.
+						restrictions = append(restrictions, c)
+					case 1009:
+						// Inversion clears the passive lock without changing the holder's timers.
 						continue
 					default:
 						kept = append(kept, c)
 					}
 				}
+				var restrictionRate Integer
+				if len(restrictions) > 0 {
+					restrictionRate = min(Integer(1000), s.projectedStatusValue(ts, 1008))
+				}
 				s.active[ts] = kept
-				if restrictionPermille > 0 {
-					bestIdx := make(map[int32]int)
-					bestRem := make(map[int32]int32)
-					for idx := range s.active[ts] {
-						c := &s.active[ts][idx]
-						st := c.effect.StatusType
-						if c.unit1 > 0 && s.master.StrengthSt[st] {
-							if _, ok := bestIdx[st]; !ok || c.effect.RemainingCharts > bestRem[st] {
-								bestIdx[st] = idx
-								bestRem[st] = c.effect.RemainingCharts
-							}
-						}
-					}
-					idxs := make([]int, 0, len(bestIdx))
-					for _, idx := range bestIdx {
-						idxs = append(idxs, idx)
-					}
-					slices.Sort(idxs)
-					for _, idx := range idxs {
-						inc := s.active[ts][idx]
-						inc.effect.Grade = inc.effect.MaxGrade * restrictionPermille / 1000
-						if inc.effect.Grade == 0 {
-							continue
-						}
-						inc.sourceCard = srcCard
-						inc.sourceSkill = skillIdx
-						ComputeSoloStatusValue(&inc.effect, inc.unit1)
-						s.active[ts] = append(s.active[ts], inc)
-					}
+				if lockRemaining > 0 {
+					reduceSkillCooldowns(s.skills[ts], Integer(lockRemaining))
+				}
+				if restrictionRate > 0 {
+					s.invertGradeRestrictions(ts, restrictions, restrictionRate, srcCard, skillIdx)
 				}
 				s.reprojectCard(ts)
 			}
 
 		case soloCatExtendDuration:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			dr.Value = pe.amount
 			for _, t := range targets {
@@ -2775,7 +2724,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatIncreaseGrade:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			dr.Value = pe.amount
 			for _, t := range targets {
@@ -2785,7 +2733,7 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 				for idx := range s.active[ts] {
 					c := &s.active[ts][idx]
 					st := c.effect.StatusType
-					if c.unit1 > 0 && s.master.StrengthSt[st] {
+					if c.effect.Grade > 0 && c.unit1 > 0 && s.master.StrengthSt[st] {
 						if prevIdx, ok := bestIdx[st]; !ok || c.effect.RemainingCharts > bestRem[st] {
 							bestIdx[st] = idx
 							bestRem[st] = c.effect.RemainingCharts
@@ -2808,42 +2756,28 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatCooldownReduce, soloCatCooldownIncrease:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			dr.Value = pe.amount
 			for _, t := range targets {
 				ts := int(t - 1)
+				if pe.category == soloCatCooldownReduce {
+					reduceSkillCooldowns(s.skills[ts], pe.amount)
+					continue
+				}
 				for idx := range s.skills[ts] {
 					sk := &s.skills[ts][idx]
-					if pe.category == soloCatCooldownReduce && sk.status.CoolTime > 0 {
-						sk.status.CoolTime -= pe.amount
-						if sk.status.CoolTime < 0 {
-							sk.status.CoolTime = 0
-						}
-					} else if pe.category == soloCatCooldownIncrease {
-						if (s.isBattle && sk.status.CoolTime > 0) || (!s.isBattle && sk.level.CoolTime > 0) {
-							sk.status.CoolTime += pe.amount
-						}
+					if (s.isBattle && sk.status.CoolTime > 0) || (!s.isBattle && sk.level.CoolTime > 0) {
+						sk.status.CoolTime += pe.amount
 					}
 				}
 			}
 
 		case soloCatLiveBonusCooldownReduce:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			dr.Value = pe.amount
-			for idx := range s.liveBonus[ctx.ActorTeam] {
-				sk := &s.liveBonus[ctx.ActorTeam][idx]
-				if sk.status.CoolTime > 0 {
-					sk.status.CoolTime -= pe.amount
-					if sk.status.CoolTime < 0 {
-						sk.status.CoolTime = 0
-					}
-				}
-			}
+			reduceSkillCooldowns(s.liveBonus[ctx.ActorTeam], pe.amount)
 
 		case soloCatPassiveCooldownReset:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			for _, t := range targets {
 				ts := int(t - 1)
@@ -2855,7 +2789,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatMigrateBeforeActive, soloCatMigrateBeforeSpecial:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			srcCard := int32(slot + 1)
 			if slot < 0 {
@@ -2882,7 +2815,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatTransferStatus, soloCatTransferAllStrength:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			if len(targets) > 0 && slot >= 0 {
 				srcCard := int32(slot + 1)
@@ -2918,7 +2850,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatStatusChange:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = targets
 			for _, t := range targets {
 				ts := int(t - 1)
@@ -2948,16 +2879,17 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatStaminaConsume:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			w := s.quest.SkillStaminaWeightPermil
 			if w <= 0 {
 				w = 1000
 			}
 			step1 := pe.amount * w / 1000
+			var drainBySlot [10]Integer
 			for _, t := range targets {
 				ts := int(t - 1)
 				consumed := step1 * s.staminaConsumptionFactor(ts) / 1000
+				drainBySlot[ts] += consumed
 				s.cards[ts].Stamina -= consumed
 				if s.cards[ts].Stamina < 0 {
 					s.cards[ts].Stamina = 0
@@ -2966,9 +2898,11 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 					s.cumStaminaPaid[ts] += consumed
 				}
 			}
+			for _, t := range dr.TargetSlots {
+				dr.TargetCardInfos = append(dr.TargetCardInfos, SoloDetailTargetInfo{TargetCardIndex: t, Value: drainBySlot[t-1]})
+			}
 
 		case soloCatEraseStatus:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			for _, t := range targets {
 				ts := int(t - 1)
@@ -2983,7 +2917,6 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatEraseAllStrength:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			for _, t := range targets {
 				ts := int(t - 1)
@@ -2998,35 +2931,10 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 			}
 
 		case soloCatDecreaseGrade:
-			targets := selectTargets(pe.target, ctx.TriggeredSlots)
 			dr.TargetSlots = dedupSlots(targets)
 			dr.Value = pe.amount
 			for _, t := range targets {
-				ts := int(t - 1)
-				remBySt := make(map[int32]Integer)
-				for _, c := range s.active[ts] {
-					st := c.effect.StatusType
-					if c.unit1 > 0 && c.effect.Grade > 0 && s.master.StrengthSt[st] && c.mech.ampTarget == 0 && c.mech.capTarget == 0 {
-						remBySt[st] = pe.amount
-					}
-				}
-				kept := make([]soloContribution, 0, len(s.active[ts]))
-				for _, c := range s.active[ts] {
-					st := c.effect.StatusType
-					dec := remBySt[st]
-					if dec > 0 && c.unit1 > 0 && c.effect.Grade > 0 && s.master.StrengthSt[st] && c.mech.ampTarget == 0 && c.mech.capTarget == 0 {
-						if c.effect.Grade <= dec {
-							remBySt[st] = dec - c.effect.Grade
-							continue
-						}
-						c.effect.Grade -= dec
-						remBySt[st] = 0
-						ComputeSoloStatusValue(&c.effect, c.unit1)
-					}
-					kept = append(kept, c)
-				}
-				s.active[ts] = kept
-				s.reprojectCard(ts)
+				s.decreaseStrengthGrades(int(t-1), pe.amount)
 			}
 		}
 		if dr.TargetSlots == nil {
@@ -3043,6 +2951,80 @@ func (s *soloLiveState) applySkillDetailsFull(category Integer, slot int, skillI
 		}
 	}
 	return out, totalScore, anyRecovered, nil
+}
+
+// invertGradeRestrictions gives each converted portion the remaining duration
+// of the debuff that supplied it. The longest-lived restriction supplies the
+// underlying rate; shorter ones can only add to it up to the effective limit.
+func (s *soloLiveState) invertGradeRestrictions(slot int, restrictions []soloContribution, rateLimit Integer, sourceCard, sourceSkill int32) {
+	slices.SortStableFunc(restrictions, func(a, b soloContribution) int {
+		return cmp.Compare(b.effect.RemainingCharts, a.effect.RemainingCharts)
+	})
+	entries := s.active[slot]
+	releases := capReleaseGrades(entries, rawStatusGrades(entries))
+	maxima := make(map[int32]Integer)
+	for _, row := range s.projectEffects(slot) {
+		if row.Grade > 0 && s.master.StrengthSt[row.StatusType] {
+			maxima[row.StatusType] = releasedGradeCap(row, releases[row.StatusType])
+		}
+	}
+	for _, grant := range entries {
+		st := grant.effect.StatusType
+		maximum := maxima[st]
+		if maximum == 0 || grant.effect.Grade <= 0 || grant.unit1 <= 0 {
+			continue
+		}
+		delete(maxima, st)
+		var rate, awarded Integer
+		for _, restriction := range restrictions {
+			rate += min(rateLimit-rate, restriction.effect.Value)
+			total := ceilGradePermille(maximum, rate)
+			if total > awarded {
+				bonus := grant
+				bonus.effect.Grade = total - awarded
+				bonus.effect.RemainingCharts = restriction.effect.RemainingCharts
+				bonus.sourceCard, bonus.sourceSkill = sourceCard, sourceSkill
+				ComputeSoloStatusValue(&bonus.effect, bonus.unit1)
+				s.active[slot] = append(s.active[slot], bonus)
+				awarded = total
+			}
+			if rate == rateLimit {
+				break
+			}
+		}
+	}
+}
+
+// A grade decrease affects each graded strength once. For a partial decrease
+// the replay records an extra reason from the longest surviving grant of that
+// type. Binding the debit to that grant also preserves it as shorter buffs expire.
+func (s *soloLiveState) decreaseStrengthGrades(slot int, amount Integer) {
+	entries := s.active[slot]
+	current := rawStatusGrades(entries)
+	longest := make(map[int32]int)
+	for i, c := range entries {
+		st := c.effect.StatusType
+		if c.effect.Grade > 0 && s.master.StrengthSt[st] {
+			if j, ok := longest[st]; !ok || c.effect.RemainingCharts > entries[j].effect.RemainingCharts {
+				longest[st] = i
+			}
+		}
+	}
+	var debits []soloContribution
+	for i, c := range entries {
+		st := c.effect.StatusType
+		if j, ok := longest[st]; ok && j == i && current[st] > amount {
+			c.effect.Grade = -amount
+			c.effect.Value, c.effect.Value2 = 0, 0
+			debits = append(debits, c)
+		}
+	}
+	entries = slices.DeleteFunc(entries, func(c soloContribution) bool {
+		_, graded := longest[c.effect.StatusType]
+		return graded && current[c.effect.StatusType] <= amount
+	})
+	s.active[slot] = append(entries, debits...)
+	s.reprojectCard(slot)
 }
 
 func (s *soloLiveState) consumeWeaknessPrevention(slot int) {
@@ -3249,7 +3231,7 @@ func (s *soloLiveState) computeSkillDetailScoreWithScale(category Integer, slot 
 		}
 		rate = rate * (1000 + 330*cnt) / 1000
 	case 70: // ratio of target current score (scaled by questW * bonus * critF * draw + flatAdd, no audF/comboF)
-		tSlots := selectSoloTargetSlots(pe.target, 0, slot, ctx, s, ctx.TriggeredSlots)
+		tSlots := selectSoloTargetSlots(pe.target, slot, ctx, s, ctx.TriggeredSlots)
 		targetSlot := int32(0)
 		targetScore := Integer(0)
 		if len(tSlots) > 0 {
@@ -3432,6 +3414,7 @@ func (s *soloLiveState) tickEndOfChart() [2]bool {
 			}
 		}
 		// Tick effect durations
+		var grantExpired, debitRemains bool
 		kept := make([]soloContribution, 0, len(s.active[slot]))
 		for _, c := range s.active[slot] {
 			if c.effect.RemainingCharts > 0 {
@@ -3439,7 +3422,16 @@ func (s *soloLiveState) tickEndOfChart() [2]bool {
 			}
 			if c.effect.RemainingCharts > 0 {
 				kept = append(kept, c)
+				debitRemains = debitRemains || c.effect.Grade < 0
+			} else if c.effect.Grade > 0 {
+				grantExpired = true
 			}
+		}
+		if grantExpired && debitRemains {
+			current := rawStatusGrades(kept)
+			kept = slices.DeleteFunc(kept, func(c soloContribution) bool {
+				return c.effect.Grade != 0 && current[c.effect.StatusType] == 0
+			})
 		}
 		s.active[slot] = kept
 		s.reprojectCard(slot)

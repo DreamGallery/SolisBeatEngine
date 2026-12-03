@@ -8,11 +8,11 @@ For exact formulas, rounding rules, evaluation order, empirical scope, and a wor
 
 ## What It Calculates
 
-- **Opening attributes & audience candidates**: Computes per-card Vocal, Dance, Visual, Stamina, Mental, Technique, static score/critical/flat bonuses, initial skill cooldown reductions, and weighted audience candidates from a pre-Live account snapshot and MasterDB (`BuildDeckAttributes`, `BuildAudienceCandidates`, `BuildSoloAudienceCandidates`).
+- **Opening attributes & audience candidates.** `BuildDeckAttributes` and `BuildSoloCardInputs` resolve per-card Vocal, Dance, Visual, Stamina, Mental, Technique, static score and critical bonuses, flat score additions, and initial cooldown reductions. `BuildAudienceCandidates` checks weighted fan counts against the account snapshot. `BuildSoloAudienceCandidates` reads `audienceCandidateAmount` for normal characters and uses their average fan counts for special characters.
 - **Solo Live simulation (5 cards)** resolves `pre_main` passives and Live Bonuses, ordinary Beats (including Beat Boost and its stamina cost) or A/SP skills, and `before_critical` passives. At chart end it updates stamina, cooldowns and status durations before resolving `post_main` passives (`EvaluateSoloLive`).
-- **Live Battle simulation (5v5, 10 cards)** resolves lane clashes (`battleClashPower`), `after_opp_active` passives, and cross-team status interactions including attribute-down reflection, Cover (`Status 26`), weakness prevention (`Status 15`), and strength-grade caps (`Status 1008`). Before redistributing the audience across ten cards, the engine caps each card’s opening scoring audience at `floor(venue capacity / 10)` (`SimulateBattleLive`).
+- **Live Battle simulation (5v5, 10 cards)** resolves lane clashes (`battleClashPower`), `after_opp_active` passives, and cross-team status interactions including attribute-down reflection, Cover (`Status 26`), weakness prevention (`Status 15`), and strength-grade caps (`Status 1008`). With positive venue capacity, the engine caps each card’s opening scoring audience at `floor(venue capacity / 10)` before redistributing it across ten cards (`SimulateBattleLive`).
 - **Autonomous & replay modes**:
-  - **Autonomous simulation** uses an `int64` seed to sample A/SP activation, Beat/A/SP critical hits, card and photo passive activations, and per-detail score draws from `950‰` to `1050‰`. Both single-match CLI commands and the HTTP service support this mode. The parallel `solo-monte-carlo` and `battle-monte-carlo` commands require an empty decision map. Omit `decisions` or pass `{}` or `null`.
+  - **Autonomous simulation** uses an `int64` seed to sample A/SP activation, Beat/A/SP critical hits, and card and photo passive activations. Each card’s ordinary Beat, each scoring skill detail, and each extra passive score from `Status 23` draw a separate multiplier from `950‰` to `1050‰`. Both single-match CLI commands and the HTTP service support this mode. The parallel `solo-monte-carlo` and `battle-monte-carlo` commands require an empty decision map. Omit `decisions` or pass `{}` or `null`.
   - **Conditional replay** uses per-chart decisions to reproduce activations, critical hits, lane clashes, and score draws. Supply `decisions` to `solo-simulate` or `battle-simulate`, or set the input's `Decisions` field when calling `EvaluateSoloLive` or `SimulateBattleLive` in Go. Both single-match CLI commands accept `--include-draw-spectrum` to list the scores for all 101 draw values from `950‰` through `1050‰`.
 - **Client pre-Live skill-rate preview.** `solis-score client-skill-rate` takes Mental, Mental threshold, pressure weight, allocated audience, and capacity. Read the occupancy and skill success rates at `estimate.occupation_rate` and `estimate.skill_success_rate`. The `estimate` object also includes the rule version, scope, and `server_equivalence_verified` (currently `false`). The outer object includes the schema version and SHA-256 hashes for the input and model sources. To calculate a card's core fan rate for effect 5, pass its three fan counts to the Go function `engine.ClientCoreFanRatePermille`.
 
@@ -26,7 +26,7 @@ For exact formulas, rounding rules, evaluation order, empirical scope, and a wor
 
 ### MasterDB JSON Directory (`--master-dir`)
 
-All four Solo and Battle simulation commands require `--master-dir`. The Solo commands (`solo-simulate` and `solo-monte-carlo`) also require a pre-Live account snapshot via `--account` and a positive `--deck` number. For Battle, supply resolved opening attributes and skills for all ten cards, or use the same account flags to resolve your five cards and supply the opposing five in the match input.
+All four simulation commands require `--master-dir`. Both Solo commands also require a pre-Live `--account` snapshot and a positive `--deck` number. Whenever these account flags are used, they resolve opening attributes. Supply the skills separately in `card_skills`, with one `skills` list for each `card_index` from 1 to 5. Battle reads opponents 6–10 from `cards`. Without an account, Battle takes all ten resolved cards from `cards`.
 
 | Usage | Required Tables | Optional Tables (loaded if present) |
 |---|---|---|
@@ -50,12 +50,12 @@ For 24 Main Story stages, 23 regular VENUS Tower stages, and 50 group tower stag
 
 ### External Versioned Supplements
 
-Two server-side MasterDB parameters absent from client MasterDB exports are loaded from external JSON files:
+The engine can load two JSON supplements for values missing from client MasterDB exports.
 
 - **Music beat rates** (`--music-supplement`). The supplement supplies `beat_rate_permille` overrides for 13 songs from before March 2023 and flags one unverified song (`music-hsm-007-gwhs-01`) for which automatic derivation returns an error. For other songs the engine counts Beat events in the standard `-001` chart, falling back to the current chart if the standard chart is missing. [Music supplement](data/supplements/music_beat_rate_supplement.json)
 
   When the input omits `beat_rate_permille`, supply `--music-supplement` for both Solo CLI commands and for any Battle quest with a nonempty `musicId`. The Battle CLI reads this field from the inline `quest` if present, otherwise from the MasterDB quest identified by `quest_id`. If `musicId` is empty and the current chart has Beat events, automatic derivation uses integer division, `8000 / currentBeatCount`.
-- [data/supplements/quest_critical_threshold_supplement.json](data/supplements/quest_critical_threshold_supplement.json) (`--quest-critical-supplement` on CLI, `--critical-supplement` on HTTP service): Calibrated `T_crit` overrides for `551` elevated high-floor tower quests; all other quests default to `min(Quest.mentalThreshold, 3150)`.
+- **Critical threshold (`T_crit`).** A positive input `critical_threshold` takes precedence over the supplement’s 551 tower quest thresholds (`--quest-critical-supplement` on the CLI, `--critical-supplement` on the HTTP service). If neither supplies a threshold for the quest, Go uses `min(Quest.mentalThreshold, 3150)` when positive and the Technique-based critical rate otherwise. [Critical threshold supplement](data/supplements/quest_critical_threshold_supplement.json)
 
 ## Build
 
@@ -95,7 +95,7 @@ Running 200 parallel Monte Carlo simulations on the same input yields 200 clears
   --count 200 --seed-start 1 --output ./battle-mc.json
 ```
 
-Solo simulation (`solo-simulate`, `solo-monte-carlo`) and utility commands (`attributes`, `audience-candidates`, `client-skill-rate`, `score-model-identity`) follow the same flag conventions; run `./bin/solis-score --help` for full usage.
+Solo simulation (`solo-simulate`, `solo-monte-carlo`) and utility commands (`attributes`, `audience-candidates`, `client-skill-rate`, `score-model-identity`) follow the same flag conventions. `./bin/solis-score --help` lists the commands. Use `./bin/solis-score battle-simulate --help` for the single-match Battle flags.
 
 ### 2. Copy-Paste HTTP Service (`solis-live-service`)
 
@@ -165,7 +165,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>TODO:</strong> <strong>Verify the beat rate for legacy song <code>music-hsm-007-gwhs-01</code>.</strong></summary>
 
-> Check the coefficient against a server match for this song before updating the supplement. With the current supplement loaded, `DerivePrestartBeatRatePermille` returns `unsupported Music`. An explicit positive `beat_rate_permille` runs the match with the caller's assumed value.
+> Check the coefficient against a server match for this song before updating the supplement. With the current supplement loaded, `DerivePrestartBeatRatePermille` returns an `*engine.UnsupportedRule` error for `Music`. An explicit positive `beat_rate_permille` runs the match with the caller's assumed value.
 
 </details>
 
@@ -193,14 +193,7 @@ go test -count=1 ./...
 <details>
 <summary><strong>Provisional:</strong> <strong>Priority when reflection and weakness prevention overlap.</strong></summary>
 
-> When the target has both Status 56 and Status 15, the engine reflects an incoming attribute reduction first. This order still needs confirmation from a Battle record with both statuses active on the same target.
-
-</details>
-
-<details>
-<summary><strong>Provisional:</strong> <strong>Photo grade bonuses under the Battle cap.</strong></summary>
-
-> While `Status 1008` is active, a new grade bonus from `PhotoAbility 27/29` uses only the space left below the cap. Excess photo grades stay discarded after the cap expires. [Scoring model](docs/scoring-model.md#stamina--buff-projection)
+> When an opposing card directly applies Dance, Vocal or Visual Down, a positive `Status 56` value reflects the hit before the target’s `Status 15` can prevent it. This priority still needs confirmation in a Battle with both statuses active on the target.
 
 </details>
 
@@ -231,3 +224,7 @@ go test -count=1 ./...
 > The Battle CLI commands (`battle-simulate` and `battle-monte-carlo`) require `total_audience_amount > 0` and exit with code `1` on zero. In Go (`SimulateBattleLive`) and HTTP Battle requests, zero uses `quest.MaxCapacity`. Solo preserves zero in the CLI, Go (`EvaluateSoloLive`), and HTTP, and `checkMainSkillProbability` skips the occupancy reduction. Both modes reject negative values with CLI exit code `1`, Go `InvalidInput`, or HTTP `422`. [Solo occupancy rule](docs/scoring-model.md#21-client-pre-live-preview-vs-runtime-asp-activation)
 
 </details>
+
+## License
+
+**GNU Affero General Public License v3.0. See [LICENSE](LICENSE).**

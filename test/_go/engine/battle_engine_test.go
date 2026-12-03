@@ -436,7 +436,7 @@ func TestBattleCoverMultiTargetAndWeaknessPreventionOmission(t *testing.T) {
 	in.Cards[5].RoleType = 1
 	in.Cards[6].RoleType = 1
 	in.Cards[7].RoleType = 2
-	// Card 8 puts Cover (Status 26) on self in pre_main; Card 9 puts Status 15 (1000‰ weakness prevention) on card 10.
+	// Card 8 puts Cover (Status 26) on self in pre_main; Card 9 can grant Status 15 (1000‰ weakness prevention) to its team.
 	addBattleSkill(&m, "sk-cover-self", 3, 1000, openingEfficacy{
 		ID: "ef-cover_weakness_effect-target-self-10", Type: 75, SkillTargetID: "target-self",
 	})
@@ -477,9 +477,12 @@ func TestBattleCoverMultiTargetAndWeaknessPreventionOmission(t *testing.T) {
 	if c8DanceDown == nil || c8DanceDown.Grade != 8 || len(c8DanceDown.StatusReasons) != 2 {
 		t.Fatalf("expected Cover slot 8 to receive 2x DanceDown (G8, 2 reasons), got %+v", c8DanceDown)
 	}
-	// Detail 1 (AoE target-opponent_all) bypasses Cover -> hits all 5 opponent slots [6..10].
-	if !slices.Equal(ms.Details[1].TargetSlots, []int32{6, 7, 8, 9, 10}) {
-		t.Fatalf("expected AoE to bypass Cover and hit [6..10], got %v", ms.Details[1].TargetSlots)
+	if !slices.Equal(ms.Details[1].TargetSlots, []int32{8}) {
+		t.Fatalf("covered all-opponent detail: %v", ms.Details[1].TargetSlots)
+	}
+	vocal := photoTestStatus(t, ms.Cards[7].Effects, 1002)
+	if vocal.Grade != 15 || len(vocal.StatusReasons) != 5 {
+		t.Fatalf("expected five separate grade-3 hits on card 8: %+v", vocal)
 	}
 
 	// Now verify Status 15 (Weakness Prevention 1000‰) omits prevented targets from TargetSlots cleanly.

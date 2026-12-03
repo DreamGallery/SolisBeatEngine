@@ -105,10 +105,10 @@ func TestBattlePhotoGradeDuringStatus1008(t *testing.T) {
 		surviving Integer // Grade of the second buff after the first expires.
 	}{
 		{"below cap", 0, 5, 7, 7, 7},
-		{"new photo crosses cap", 0, 9, 10, 10, 10},
+		{"new photo crosses cap", 0, 9, 10, 11, 11},
 		{"preexisting photo recovers", 10, 0, 10, 11, 0},
-		{"existing stack uses room", 7, 1, 10, 10, 2},
-		{"native base alone exceeds cap", 0, 12, 10, 12, 12},
+		{"existing stack crosses cap", 7, 1, 10, 11, 3},
+		{"native base alone exceeds cap", 0, 12, 10, 14, 14},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := testBattleMasterBase()

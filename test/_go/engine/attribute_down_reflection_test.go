@@ -147,7 +147,7 @@ func TestAttributeDownReflectionRoutesOffLane(t *testing.T) {
 	}{
 		{"opponent caster with full prevention and cover", 1, 8, 9, 10, 8},
 		{"own caster with partial prevention and cover", 6, 3, 4, 5, 3},
-		{"incoming cover intercepts before reflection", 1, 8, 2, 0, 2},
+		{"incoming reflection precedes allied cover", 1, 8, 2, 0, 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := testBattleMasterBase()
@@ -399,15 +399,13 @@ func TestAttributeDownRecipientBySource(t *testing.T) {
 		{"first team ally", 0, firstHolder, firstHolder},
 		{"second team ally", 9, secondHolder, secondHolder},
 		{"opposing caster", 9, firstHolder, 9},
+		{"caster also holds reflection", firstHolder, secondHolder, firstHolder},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := s.attributeDownRecipient(tc.caster, tc.target)
-			if err != nil || got != tc.want {
-				t.Fatalf("recipient = %d, error = %v, want slot %d", got, err, tc.want)
+			got, applied := s.weaknessRecipient(tc.caster, tc.target, 1002)
+			if !applied || got != tc.want {
+				t.Fatalf("recipient = %d, applied = %v, want slot %d", got, applied, tc.want)
 			}
 		})
-	}
-	if _, err := s.attributeDownRecipient(firstHolder, secondHolder); !IsUnsupportedRule(err) {
-		t.Fatalf("an opposing caster with an active ward should be unsupported, got %v", err)
 	}
 }
